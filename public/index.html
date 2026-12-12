@@ -406,25 +406,65 @@
       researcher.replaceChildren();
       setRow(researcher,'Nama Peneliti',item.peneliti || 'Belum ditentukan');
       setRow(researcher,'Nomor Telepon Peneliti',item.kontakPeneliti || 'Belum tersedia');
-      const actions = document.getElementById('researcherContactActions');
-      actions.replaceChildren();
-      const wa = String(item.kontakPenelitiWa || '').replace(/\D/g,'');
-      if (wa) {
-        const waLink = document.createElement('a');
-        waLink.className = 'button green';
-        waLink.href = 'https://wa.me/' + wa;
-        waLink.target = '_blank';
-        waLink.rel = 'noopener noreferrer';
-        waLink.textContent = 'HUBUNGI VIA WHATSAPP';
-        const telLink = document.createElement('a');
-        telLink.className = 'button';
-        telLink.href = 'tel:+' + wa;
-        telLink.textContent = 'TELEPON';
-        actions.append(waLink,telLink);
-        actions.hidden = false;
-            } else {
-        actions.hidden = true;
-      }
+      const researcher = document.getElementById('detailResearcher');
+researcher.replaceChildren();
+
+const kontakAsli = String(item.kontakPeneliti || '').trim();
+
+// Membersihkan nomor dari spasi, tanda hubung, dan karakter lainnya
+let nomorTel = String(
+  item.kontakPenelitiWa || kontakAsli
+).replace(/\D/g, '');
+
+// Menyesuaikan kode negara Indonesia
+if (nomorTel.startsWith('00')) {
+  nomorTel = nomorTel.slice(2);
+}
+
+if (nomorTel.startsWith('0')) {
+  nomorTel = '62' + nomorTel.slice(1);
+} else if (nomorTel.startsWith('8')) {
+  nomorTel = '62' + nomorTel;
+}
+
+// Nomor yang ditampilkan tanpa spasi
+const nomorTampil = kontakAsli.replace(/\D/g, '') || nomorTel;
+
+setRow(
+  researcher,
+  'Nama Peneliti',
+  item.peneliti || 'Belum ditentukan'
+);
+
+setRow(
+  researcher,
+  'Nomor Telepon Peneliti',
+  nomorTampil || 'Belum tersedia'
+);
+
+const actions = document.getElementById('researcherContactActions');
+actions.replaceChildren();
+
+if (nomorTel.length >= 9 && nomorTel.length <= 15) {
+
+  const waLink = document.createElement('a');
+  waLink.className = 'button green';
+  waLink.href = 'https://wa.me/' + nomorTel;
+  waLink.target = '_blank';
+  waLink.rel = 'noopener noreferrer';
+  waLink.textContent = 'HUBUNGI VIA WHATSAPP';
+
+  const telLink = document.createElement('a');
+  telLink.className = 'button';
+  telLink.href = 'tel:+' + nomorTel;
+  telLink.textContent = 'TELEPON';
+
+  actions.append(waLink, telLink);
+  actions.hidden = false;
+
+} else {
+  actions.hidden = true;
+}
 
       // TOMBOL CETAK LEMBAR DEPAN MAP
       const btnCetakMap = document.getElementById('printMapBtn');
