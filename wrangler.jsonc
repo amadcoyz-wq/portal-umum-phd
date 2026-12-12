@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "portal-umum-phd",
   "main": "src/index.js",
-  "compatibility_date": "2026-12-13",
+  "compatibility_date": "2026-12-12",
   "workers_dev": true,
   "assets": {
     "directory": "./public",
