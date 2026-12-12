@@ -4,6 +4,9 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-12",
   "workers_dev": true,
+"vars": {
+  "ADMIN_WEB_APP_URL": "https://script.google.com/macros/s/AKfycbzcASX8aFYIszyU-XNVA_R9OdgE7lXX4_P0-Oy3S_GsPwEBNhCQg7NYkImE17ZaNet_qQ/exec"
+},
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
