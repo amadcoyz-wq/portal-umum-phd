@@ -32,3 +32,21 @@ Semua endpoint backend memanggil action ADMIN yang sudah dipakai Portal UMUM seb
 
 ## QR langsung ke formulir
 Gunakan URL situs Cloudflare dengan parameter `?form=1` setelah situs baru lulus pengujian.
+
+
+## ADMIN — Reset Data Operasional
+
+Versi ini menambahkan tombol **RESET DATA** pada dashboard ADMIN. Akses halaman dan kedua aksi reset tetap melewati verifikasi sesi ADMIN pada Cloudflare Worker.
+
+**Prasyarat backend:** sebelum fitur digunakan, pasang `apps-script/RESET_DATA_OPERASIONAL_PATCH.gs` ke proyek Google Apps Script yang menjadi target `ADMIN_WEB_APP_URL`, tambahkan dua action ke `doPost(e)`, jalankan fungsi otorisasi Drive satu kali, lalu deploy ulang Web App.
+
+Fitur akan:
+1. menampilkan pratinjau jumlah rekaman pada `PERMOHONAN KOREKSI`, `BOOKING TANGGAL`, dan `SK SELESAI`;
+2. menolak eksekusi jika isi data berubah setelah pratinjau;
+3. membuat salinan penuh spreadsheet di Google Drive sebelum penghapusan;
+4. mengosongkan isi data di bawah header pada tiga tab tersebut, tanpa menghapus header, format, atau validasi/checkbox;
+5. mempertahankan tab riwayat dan tab lain yang tidak termasuk daftar reset.
+
+Jika backup gagal, rumus ditemukan pada area data, struktur header tidak sesuai, atau ada data di luar kolom yang dikenal, reset dibatalkan. Nomor register kembali mulai dari 1; baseline penomoran resmi SK yang dikonfigurasi di Apps Script tidak diubah.
+
+Jangan gunakan tombol reset pada database produksi sebelum backup dan cakupan penghapusan diperiksa.

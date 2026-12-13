@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "portal-umum-phd",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-12",
+  "workers_dev": true,
+  "vars": {
+    "ADMIN_WEB_APP_URL": "https://script.google.com/macros/s/AKfycbzcASX8aFYIszyU-XNVA_R9OdgE7lXX4_P0-Oy3S_GsPwEBNhCQg7NYkImE17ZaNet_qQ/exec"
+  },
+  "ratelimits": [
+    {
+      "name": "ADMIN_LOGIN_LIMITER",
+      "namespace_id": "202612130104",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    }
+  ],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*",
+      "/admin",
+      "/admin/*"
+    ],
+    "not_found_handling": "single-page-application"
+  }
+}
