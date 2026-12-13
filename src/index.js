@@ -33,7 +33,9 @@ async function callAdminBackend(env, action, data = {}) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action, apiKey, data: data || {} }),
     redirect: "follow",
-    signal: AbortSignal.timeout(30000)
+    // Reset membuat salinan penuh spreadsheet sebelum menghapus data,
+    // sehingga diberi batas waktu lebih panjang daripada aksi rutin.
+    signal: AbortSignal.timeout(action === "resetDataOperasional" ? 120000 : 30000)
   });
 
   const responseText = await response.text();
@@ -50,7 +52,7 @@ async function callAdminBackend(env, action, data = {}) {
   return result;
 }
 
-// Hanya aksi yang memang tersedia pada Code.gs ADMIN Tahap 10M.
+// Aksi ADMIN yang tersedia pada Code.gs; dua aksi reset memerlukan patch Apps Script yang disertakan.
 const ADMIN_ACTIONS = new Set([
   "simpanPermohonan",
   "ambilDataRegister",
@@ -62,7 +64,9 @@ const ADMIN_ACTIONS = new Set([
   "simpanSKSelesai",
   "ubahTandaTanganSK",
   "ubahTanggalPenetapanSK",
-  "ubahJudulProdukHukumSK"
+  "ubahJudulProdukHukumSK",
+  "pratinjauResetDataOperasional",
+  "resetDataOperasional"
 ]);
 
 function base64UrlEncode(bytes) {
