@@ -10,5 +10,5 @@ return [
 
     // Keep false until you have confirmed that the BOOKING TANGGAL tab already exists.
     // The existing Apps Script read function may create that tab if it is missing.
-    'allow_data_register_read' => false,
+    'allow_data_register_read' => true,
 ];
