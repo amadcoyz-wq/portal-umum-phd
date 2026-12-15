@@ -309,13 +309,13 @@ async function cetakSekarang() {
 
 // Browser equivalent of Electron's print:preview handler.
 window.adminPrint = Object.freeze({
-  preview(data) {
+  preview(data, targetWindow) {
     try {
       if (!data || typeof data !== 'object' || !String(data.nomorRegister || '').trim()) {
         return { success: false, message: 'Data register tidak lengkap untuk dicetak.' };
       }
       const html = buatHTMLLembarMap(data);
-      const previewWindow = window.open('', '_blank');
+      const previewWindow = targetWindow && !targetWindow.closed ? targetWindow : window.open('', '_blank');
       if (!previewWindow) {
         return { success: false, message: 'Popup diblokir browser. Izinkan popup untuk alamat ADMIN WEB, lalu coba lagi.' };
       }
