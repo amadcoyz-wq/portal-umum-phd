@@ -15,7 +15,7 @@ function publicAmbilDataCetakMap_(data) {
 
   const nomorRegisterDiminta = String(data.nomorRegister || '').trim();
   if (!nomorRegisterDiminta || nomorRegisterDiminta.length > 40 ||
-      /[\\u0000-\\u001f]/.test(nomorRegisterDiminta)) {
+      /[\x00-\x1F]/.test(nomorRegisterDiminta)) {
     throw new Error('Nomor register tidak valid.');
   }
 
