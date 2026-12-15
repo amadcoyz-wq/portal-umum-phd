@@ -338,13 +338,26 @@ async function handleApiRequest(request, env, url) {
     }
   }
 
-  if (request.method === "GET" && url.pathname === "/api/public/print-map") {
-    const token = String(url.searchParams.get("token") || "").trim();
+  if (request.method === "POST" && url.pathname === "/api/public/print-map") {
+    if (!sameOriginPost(request)) return errorResponse("Asal permintaan tidak diizinkan.", 403);
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > 2000) return errorResponse("Permintaan cetak terlalu besar.", 413);
+    let payload;
+    try {
+      payload = await request.json();
+    } catch (_) {
+      return errorResponse("Format permintaan cetak tidak valid.", 400);
+    }
+    const token = String(payload && payload.token || "").trim();
     if (!/^[a-f0-9]{32}$/i.test(token)) return errorResponse("Token cetak tidak valid.", 400);
     try {
-      return jsonResponse(await callAdminBackend(env, "publicAmbilDataCetakMap", { token }));
+      return jsonResponse(
+        await callAdminBackend(env, "publicAmbilDataCetakMap", { token }),
+        200,
+        { "Cache-Control": "no-store, private", "Pragma": "no-cache" }
+      );
     } catch (error) {
-      return errorResponse(error.message || "Data lembar depan map tidak tersedia.", 502);
+      return errorResponse(error.message || "Data lembar depan map tidak tersedia.", 502, { "Cache-Control": "no-store, private" });
     }
   }
 
