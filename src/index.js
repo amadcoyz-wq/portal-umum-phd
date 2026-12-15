@@ -338,6 +338,16 @@ async function handleApiRequest(request, env, url) {
     }
   }
 
+  if (request.method === "GET" && url.pathname === "/api/public/print-map") {
+    const token = String(url.searchParams.get("token") || "").trim();
+    if (!/^[a-f0-9]{32}$/i.test(token)) return errorResponse("Token cetak tidak valid.", 400);
+    try {
+      return jsonResponse(await callAdminBackend(env, "publicAmbilDataCetakMap", { token }));
+    } catch (error) {
+      return errorResponse(error.message || "Data lembar depan map tidak tersedia.", 502);
+    }
+  }
+
   if (request.method === "POST" && url.pathname === "/api/submit") {
     let data;
     try {
