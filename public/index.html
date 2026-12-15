@@ -502,7 +502,7 @@
       const nomorRegisterCetak = String(item.nomorRegister || '').trim();
       const nomorRegisterValid = !!nomorRegisterCetak &&
         nomorRegisterCetak.length <= 40 &&
-        !/[\\u0000-\\u001f]/.test(nomorRegisterCetak);
+        !/[\x00-\x1F]/.test(nomorRegisterCetak);
       btnCetakMap.hidden = !nomorRegisterValid;
       btnCetakMap.onclick = async function () {
         if (!nomorRegisterValid) return;
