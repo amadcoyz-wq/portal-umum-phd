@@ -348,11 +348,13 @@ async function handleApiRequest(request, env, url) {
     } catch (_) {
       return errorResponse("Format permintaan cetak tidak valid.", 400);
     }
-    const token = String(payload && payload.token || "").trim();
-    if (!/^[a-f0-9]{32}$/i.test(token)) return errorResponse("Token cetak tidak valid.", 400);
+    const nomorRegister = String(payload && payload.nomorRegister || "").trim();
+    if (!nomorRegister || nomorRegister.length > 40 || /[\\u0000-\\u001f]/.test(nomorRegister)) {
+      return errorResponse("Nomor register tidak valid.", 400);
+    }
     try {
       return jsonResponse(
-        await callAdminBackend(env, "publicAmbilDataCetakMap", { token }),
+        await callAdminBackend(env, "publicAmbilDataCetakMap", { nomorRegister }),
         200,
         { "Cache-Control": "no-store, private", "Pragma": "no-cache" }
       );
