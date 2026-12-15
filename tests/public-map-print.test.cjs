@@ -11,32 +11,32 @@ const printJs = fs.readFileSync(path.join(root, 'public/admin/admin-print.js'), 
 const gasPatch = fs.readFileSync(path.join(root, 'apps-script/PUBLIC_PRINT_MAP_PATCH.gs'), 'utf8');
 
 test('Worker print endpoint accepts a public register lookup via same-origin POST', () => {
-  assert.match(worker, /request\\.method === "POST" && url\\.pathname === "\\/api\\/public\\/print-map"/);
-  assert.match(worker, /sameOriginPost\\(request\\)/);
-  assert.match(worker, /Cache-Control": "no-store, private"/);
-  assert.match(worker, /callAdminBackend\\(env, "publicAmbilDataCetakMap", \\{ nomorRegister \\}\\)/);
-  assert.match(worker, /nomorRegister\\.length > 40/);
+  assert.ok(worker.includes('request.method === "POST" && url.pathname === "/api/public/print-map"'));
+  assert.ok(worker.includes('sameOriginPost(request)'));
+  assert.ok(worker.includes('"Cache-Control": "no-store, private"'));
+  assert.ok(worker.includes('callAdminBackend(env, "publicAmbilDataCetakMap", { nomorRegister })'));
+  assert.ok(worker.includes('nomorRegister.length > 40'));
 });
 
 test('Portal UMUM exposes print for a selected monitoring record without QR ownership', () => {
-  assert.match(publicHtml, /const nomorRegisterCetak = String\\(item\\.nomorRegister \\|\\| ''\\)\\.trim\\(\\)/);
-  assert.match(publicHtml, /JSON\\.stringify\\(\\{ nomorRegister: nomorRegisterCetak \\}\\)/);
+  assert.ok(publicHtml.includes("const nomorRegisterCetak = String(item.nomorRegister || '').trim()"));
+  assert.ok(publicHtml.includes('JSON.stringify({ nomorRegister: nomorRegisterCetak })'));
   assert.doesNotMatch(publicHtml, /tokenCetak|tokenValid/);
-  assert.match(publicHtml, /window\\.adminPrint\\.preview\\(result\\.data, jendelaCetak\\)/);
-  assert.match(publicHtml, /src="\\/admin\\/admin-print\\.js"/);
+  assert.ok(publicHtml.includes('window.adminPrint.preview(result.data, jendelaCetak)'));
+  assert.ok(publicHtml.includes('src="/admin/admin-print.js"'));
 });
 
 test('shared renderer supports an already-open preview window and F4 paper', () => {
-  assert.match(printJs, /preview\\(data, targetWindow\\)/);
-  assert.match(printJs, /targetWindow && !targetWindow\\.closed/);
-  assert.match(printJs, /size: 210mm 330mm/);
-  assert.match(printJs, /data\\.nomorRegister/);
+  assert.ok(printJs.includes('preview(data, targetWindow)'));
+  assert.ok(printJs.includes('targetWindow && !targetWindow.closed'));
+  assert.ok(printJs.includes('size: 210mm 330mm'));
+  assert.ok(printJs.includes('data.nomorRegister'));
 });
 
 function makeGasContext(rows) {
   const sheet = {
     getLastRow: () => rows.length + 1,
-    getRange: (startRow, startColumn, rowCount, columnCount) => ({
+    getRange: (_startRow, _startColumn, _rowCount, columnCount) => ({
       getDisplayValues: () => rows.map(row => row.slice(0, columnCount))
     })
   };
@@ -44,7 +44,7 @@ function makeGasContext(rows) {
   const context = {
     NAMA_TAB_PERMOHONAN: 'PERMOHONAN KOREKSI',
     bukaDatabasePHD_: () => ss,
-    statusPublikRegister_: (_ss, register, status) => String(status || 'DALAM PROSES KOREKSI')
+    statusPublikRegister_: (_ss, _register, status) => String(status || 'DALAM PROSES KOREKSI')
   };
   vm.createContext(context);
   vm.runInContext(gasPatch, context);
