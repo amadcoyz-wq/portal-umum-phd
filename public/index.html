@@ -496,23 +496,16 @@
         actions.hidden = true;
       }
 
-      // CETAK LEMBAR DEPAN MAP memakai template bersama ADMIN WEB.
+      // CETAK LEMBAR DEPAN MAP terbuka untuk semua pengunjung Monitoring.
+      // Nomor register memilih satu permohonan; tidak perlu login atau QR/token.
       const btnCetakMap = document.getElementById('printMapBtn');
-      const linkCetakMap = String(item.linkCetakMap || '').trim();
-      let tokenCetak = '';
-
-      try {
-        const urlQR = new URL(linkCetakMap);
-        if (urlQR.protocol === 'https:' && urlQR.hostname === 'script.google.com' &&
-            /^\/macros\/s\/[^/]+\/exec$/.test(urlQR.pathname)) {
-          tokenCetak = String(urlQR.searchParams.get('token') || '').trim();
-        }
-      } catch (_) {}
-
-      const tokenValid = /^[a-f0-9]{32}$/i.test(tokenCetak);
-      btnCetakMap.hidden = !tokenValid;
+      const nomorRegisterCetak = String(item.nomorRegister || '').trim();
+      const nomorRegisterValid = !!nomorRegisterCetak &&
+        nomorRegisterCetak.length <= 40 &&
+        !/[\\u0000-\\u001f]/.test(nomorRegisterCetak);
+      btnCetakMap.hidden = !nomorRegisterValid;
       btnCetakMap.onclick = async function () {
-        if (!tokenValid) return;
+        if (!nomorRegisterValid) return;
         const jendelaCetak = window.open('about:blank', '_blank');
         if (!jendelaCetak) {
           alert('Popup diblokir. Izinkan popup untuk Portal UMUM PHD, lalu coba kembali.');
@@ -526,7 +519,7 @@
             credentials: 'same-origin',
             cache: 'no-store',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ token: tokenCetak })
+            body: JSON.stringify({ nomorRegister: nomorRegisterCetak })
           });
           let result;
           try { result = await response.json(); }
