@@ -496,31 +496,54 @@
         actions.hidden = true;
       }
 
-      // TOMBOL CETAK LEMBAR DEPAN MAP
+      // CETAK LEMBAR DEPAN MAP terbuka untuk semua pengunjung Monitoring.
+      // Nomor register memilih satu permohonan; tidak perlu login atau QR/token.
       const btnCetakMap = document.getElementById('printMapBtn');
-      const linkCetakMap = String(item.linkCetakMap || '').trim();
-
-      let linkValid = false;
-
-      try {
-        const urlCetak = new URL(linkCetakMap);
-
-        linkValid =
-          urlCetak.protocol === 'https:' &&
-          urlCetak.hostname === 'script.google.com' &&
-          /^\/macros\/s\/[^/]+\/exec$/.test(urlCetak.pathname) &&
-          urlCetak.searchParams.has('token') &&
-          urlCetak.searchParams.get('cetak') === '1';
-
-      } catch (error) {
-        linkValid = false;
-      }
-
-      btnCetakMap.hidden = !linkValid;
-
-      btnCetakMap.onclick = function () {
-        if (linkValid) {
-          window.open(linkCetakMap, '_blank', 'noopener,noreferrer');
+      const nomorRegisterCetak = String(item.nomorRegister || '').trim();
+      const nomorRegisterValid = !!nomorRegisterCetak &&
+        nomorRegisterCetak.length <= 40 &&
+        !/[\x00-\x1F]/.test(nomorRegisterCetak);
+      btnCetakMap.hidden = !nomorRegisterValid;
+      btnCetakMap.onclick = async function () {
+        if (!nomorRegisterValid) return;
+        const jendelaCetak = window.open('about:blank', '_blank');
+        if (!jendelaCetak) {
+          alert('Popup diblokir. Izinkan popup untuk Portal UMUM PHD, lalu coba kembali.');
+          return;
+        }
+        try {
+          jendelaCetak.document.write('<!doctype html><title>Menyiapkan cetak</title><p style="font:16px Arial;padding:24px">Menyiapkan lembar depan map…</p>');
+          jendelaCetak.document.close();
+          const response = await fetch('/api/public/print-map', {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ nomorRegister: nomorRegisterCetak })
+          });
+          let result;
+          try { result = await response.json(); }
+          catch (_) { throw new Error('Respons server tidak dapat dibaca.'); }
+          if (!response.ok || !result || result.success !== true || !result.data) {
+            throw new Error(result && result.message ? result.message : 'Data cetak tidak tersedia.');
+          }
+          if (!window.adminPrint || typeof window.adminPrint.preview !== 'function') {
+            throw new Error('Mesin cetak belum berhasil dimuat. Muat ulang halaman.');
+          }
+          const rendered = window.adminPrint.preview(result.data, jendelaCetak);
+          if (!rendered || rendered.success !== true) {
+            throw new Error(rendered && rendered.message ? rendered.message : 'Pratinjau cetak gagal dibuat.');
+          }
+        } catch (error) {
+          if (jendelaCetak && !jendelaCetak.closed) {
+            jendelaCetak.document.open();
+            jendelaCetak.document.write('<!doctype html><meta charset="utf-8"><title>Gagal mencetak</title><p style="font:16px Arial;padding:24px;color:#a00">' +
+              String(error && error.message ? error.message : 'Gagal menyiapkan cetak.').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) +
+              '</p>');
+            jendelaCetak.document.close();
+          } else {
+            alert(error && error.message ? error.message : 'Gagal menyiapkan cetak.');
+          }
         }
       };
 
@@ -725,5 +748,6 @@
     })();
   </script>
 
+<script src="/admin/admin-print.js"></script>
 </body>
 </html>

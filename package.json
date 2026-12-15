@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "preview": "wrangler preview",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test": "node --test tests/public-map-print.test.cjs"
   },
   "devDependencies": {
     "wrangler": "^4.135.0"
