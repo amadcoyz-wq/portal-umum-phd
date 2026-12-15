@@ -1,66 +1,53 @@
 /**
- * PATCH: DATA CETAK LEMBAR DEPAN MAP UNTUK PORTAL UMUM
+ * CETAK MAP PUBLIK TANPA LOGIN / TANPA TOKEN QR
  *
- * Tempel fungsi ini pada Code.gs. Fungsi menggunakan helper dan konstanta
- * yang sudah ada: bukaDatabasePHD_() dan NAMA_TAB_PERMOHONAN.
+ * Pemilik sistem menetapkan bahwa semua pengunjung Portal UMUM boleh mencetak
+ * lembar depan map dari permohonan yang ditampilkan pada Monitoring.
+ * Nomor register hanya memilih satu record, bukan password atau token.
  *
- * Validasi berlapis:
- * 1. Token wajib 32 karakter hexadecimal.
- * 2. Token harus cocok tepat satu kali dengan kolom N (TOKEN QR).
- * 3. Token pada kolom J (LINK QR) juga harus sama.
- * 4. LINK QR harus HTTPS dan berasal dari Google Apps Script Web App.
- * 5. Data pribadi hanya dikirim setelah seluruh pemeriksaan lolos.
+ * Tempel fungsi ini pada Code.js. Pastikan doPost(e) tetap memeriksa API_KEY
+ * sebelum dispatch action publicAmbilDataCetakMap.
  */
 function publicAmbilDataCetakMap_(data) {
-  const token = String(data && data.token || '').trim();
-  if (!/^[a-f0-9]{32}$/i.test(token)) {
-    throw new Error('Token cetak tidak valid.');
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Permintaan cetak tidak valid.');
+  }
+
+  const nomorRegisterDiminta = String(data.nomorRegister || '').trim();
+  if (!nomorRegisterDiminta || nomorRegisterDiminta.length > 40 ||
+      /[\\u0000-\\u001f]/.test(nomorRegisterDiminta)) {
+    throw new Error('Nomor register tidak valid.');
   }
 
   const ss = bukaDatabasePHD_();
   const sheet = ss.getSheetByName(NAMA_TAB_PERMOHONAN);
   if (!sheet || sheet.getLastRow() < 2) {
-    throw new Error('Permohonan tidak ditemukan atau token tidak valid.');
+    throw new Error('Permohonan tidak ditemukan.');
   }
 
-  const jumlah = sheet.getLastRow() - 1;
-  const tokens = sheet.getRange(2, 14, jumlah, 1).getDisplayValues();
-  let nomorBaris = 0;
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 15).getDisplayValues();
+  let rowTerpilih = null;
+  let jumlahCocok = 0;
 
-  for (let i = 0; i < tokens.length; i++) {
-    if (String(tokens[i][0] || '').trim().toLowerCase() === token.toLowerCase()) {
-      if (nomorBaris) {
-        throw new Error('Token tidak unik. Hubungi administrator.');
-      }
-      nomorBaris = i + 2;
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i][0] || '').trim() === nomorRegisterDiminta) {
+      jumlahCocok++;
+      rowTerpilih = rows[i];
     }
   }
 
-  if (!nomorBaris) {
-    throw new Error('Permohonan tidak ditemukan atau token tidak valid.');
+  if (jumlahCocok !== 1 || !rowTerpilih) {
+    throw new Error('Permohonan tidak ditemukan atau nomor register tidak unik.');
   }
 
-  const row = sheet.getRange(nomorBaris, 1, 1, 15).getDisplayValues()[0];
-  const tokenKolom = String(row[13] || '').trim();
-  if (tokenKolom.toLowerCase() !== token.toLowerCase()) {
-    throw new Error('Token tidak cocok dengan data register.');
-  }
-
+  const row = rowTerpilih;
+  const nomorRegister = String(row[0] || '').trim();
   const linkQR = String(row[9] || '').trim();
-  const formatLinkQR = /^https:\/\/script\.google\.com\/macros\/s\/[^/?#]+\/exec(?:\?[^#]*)?$/i;
-  const cocokTokenQR = linkQR.match(/[?&]token=([a-f0-9]{32})(?:&|#|$)/i);
-  const tokenPadaQR = cocokTokenQR ? cocokTokenQR[1] : '';
-  if (
-    !formatLinkQR.test(linkQR) ||
-    tokenPadaQR.toLowerCase() !== token.toLowerCase()
-  ) {
-    throw new Error('Token QR tidak cocok dengan token register.');
-  }
 
   return {
     success: true,
     data: {
-      nomorRegister: String(row[0] || '').trim(),
+      nomorRegister: nomorRegister,
       tanggalInput: String(row[1] || '').trim(),
       asalDinas: String(row[2] || '').trim(),
       tanggalSurat: String(row[3] || '').trim(),
@@ -70,6 +57,7 @@ function publicAmbilDataCetakMap_(data) {
       pemohon: String(row[7] || '').trim(),
       nomorHP: String(row[8] || '').trim(),
       linkQR: linkQR,
+      status: statusPublikRegister_(ss, nomorRegister, row[10]),
       peneliti: String(row[11] || '').trim(),
       tanggalBerkasNaik: String(row[12] || '').trim()
     }
@@ -77,13 +65,11 @@ function publicAmbilDataCetakMap_(data) {
 }
 
 /*
- * TAMBAHKAN CABANG INI DI DALAM doPost(e), sebelum cabang else terakhir,
- * setelah pemeriksaan API_KEY yang sudah ada:
+ * Pastikan cabang berikut berada di doPost(e), SETELAH validasi API_KEY:
  *
  * } else if (payload.action === 'publicAmbilDataCetakMap') {
  *   hasil = publicAmbilDataCetakMap_(payload.data);
  *
- * Jangan membuat endpoint Apps Script publik tanpa API_KEY.
- * Setelah perubahan disimpan, deploy Web App sebagai versi baru
- * dengan Execute as: Me, mengikuti akses yang sudah digunakan Worker.
+ * API_KEY tetap rahasia antara Cloudflare Worker dan Apps Script.
+ * Pengunjung Portal UMUM tidak perlu login atau mengetahui API_KEY.
  */
