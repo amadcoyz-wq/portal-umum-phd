@@ -46,18 +46,12 @@ function publicAmbilDataCetakMap_(data) {
     throw new Error('Token tidak cocok dengan data register.');
   }
 
-  let linkQR;
-  try {
-    linkQR = new URL(String(row[9] || '').trim());
-  } catch (_) {
-    throw new Error('Tautan QR pada register tidak valid.');
-  }
-
-  const tokenPadaQR = String(linkQR.searchParams.get('token') || '').trim();
+  const linkQR = String(row[9] || '').trim();
+  const formatLinkQR = /^https:\/\/script\.google\.com\/macros\/s\/[^/?#]+\/exec(?:\?[^#]*)?$/i;
+  const cocokTokenQR = linkQR.match(/[?&]token=([a-f0-9]{32})(?:&|#|$)/i);
+  const tokenPadaQR = cocokTokenQR ? cocokTokenQR[1] : '';
   if (
-    linkQR.protocol !== 'https:' ||
-    linkQR.hostname !== 'script.google.com' ||
-    !/^\/macros\/s\/[^/]+\/exec$/.test(linkQR.pathname) ||
+    !formatLinkQR.test(linkQR) ||
     tokenPadaQR.toLowerCase() !== token.toLowerCase()
   ) {
     throw new Error('Token QR tidak cocok dengan token register.');
@@ -75,7 +69,7 @@ function publicAmbilDataCetakMap_(data) {
       judulProdukHukum: String(row[6] || '').trim(),
       pemohon: String(row[7] || '').trim(),
       nomorHP: String(row[8] || '').trim(),
-      linkQR: linkQR.toString(),
+      linkQR: linkQR,
       peneliti: String(row[11] || '').trim(),
       tanggalBerkasNaik: String(row[12] || '').trim()
     }
