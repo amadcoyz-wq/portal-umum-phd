@@ -3,6 +3,7 @@ name: Portal map print tests
 on:
   push:
     branches:
+      - main
       - feature/public-map-print-shared-template
   pull_request:
     branches:
