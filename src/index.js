@@ -349,7 +349,7 @@ async function handleApiRequest(request, env, url) {
       return errorResponse("Format permintaan cetak tidak valid.", 400);
     }
     const nomorRegister = String(payload && payload.nomorRegister || "").trim();
-    if (!nomorRegister || nomorRegister.length > 40 || /[\\u0000-\\u001f]/.test(nomorRegister)) {
+    if (!nomorRegister || nomorRegister.length > 40 || /[\x00-\x1F]/.test(nomorRegister)) {
       return errorResponse("Nomor register tidak valid.", 400);
     }
     try {
