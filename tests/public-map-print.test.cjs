@@ -69,6 +69,8 @@ test('Apps Script rejects unknown, ambiguous, and malformed register selectors',
   const context = makeGasContext([row]);
   assert.throws(() => context.publicAmbilDataCetakMap_({ nomorRegister: '99' }));
   assert.throws(() => context.publicAmbilDataCetakMap_({ nomorRegister: '' }));
+  assert.throws(() => context.publicAmbilDataCetakMap_({ nomorRegister: 'abc' }));
+  assert.throws(() => context.publicAmbilDataCetakMap_({ nomorRegister: '0' }));
   assert.throws(() => context.publicAmbilDataCetakMap_({ nomorRegister: 'x'.repeat(41) }));
   assert.throws(() => makeGasContext([row, row]).publicAmbilDataCetakMap_({ nomorRegister: '17' }));
 });
