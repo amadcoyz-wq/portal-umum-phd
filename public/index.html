@@ -521,11 +521,12 @@
         try {
           jendelaCetak.document.write('<!doctype html><title>Menyiapkan cetak</title><p style="font:16px Arial;padding:24px">Menyiapkan lembar depan map…</p>');
           jendelaCetak.document.close();
-          const response = await fetch('/api/public/print-map?token=' + encodeURIComponent(tokenCetak), {
-            method: 'GET',
+          const response = await fetch('/api/public/print-map', {
+            method: 'POST',
             credentials: 'same-origin',
             cache: 'no-store',
-            headers: { 'Accept': 'application/json' }
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ token: tokenCetak })
           });
           let result;
           try { result = await response.json(); }
