@@ -291,6 +291,9 @@ let cachePermohonan = [];
 let cacheBooking = [];
 let cacheSKSelesai = [];
 let tabSKAktif = ''; // kosong = belum ada jenis SK yang dipilih
+let alertIntroPlayed = false;
+let priorityAlertTimer = null;
+let priorityAlertFrame = null;
 
 /****************************************
  * RINGKASAN PERMOHONAN BELUM MEMILIKI PENELITI
@@ -352,12 +355,27 @@ function renderPermohonanBelumAdaPeneliti(data) {
   );
 
   jumlah.textContent = String(belumAdaPeneliti.length);
+  tombol.setAttribute(
+    'aria-label',
+    `${belumAdaPeneliti.length} permohonan belum memiliki peneliti. Buka daftar permohonan.`
+  );
   daftar.replaceChildren();
 
   if (!belumAdaPeneliti.length) {
     panel.hidden = true;
+    panel.classList.remove('has-pending-alert', 'priority-alert-intro');
     daftar.hidden = true;
     tombol.setAttribute('aria-expanded', 'false');
+    alertIntroPlayed = false;
+
+    if (priorityAlertTimer !== null) {
+      window.clearTimeout(priorityAlertTimer);
+      priorityAlertTimer = null;
+    }
+    if (priorityAlertFrame !== null) {
+      window.cancelAnimationFrame(priorityAlertFrame);
+      priorityAlertFrame = null;
+    }
     return;
   }
 
@@ -384,7 +402,36 @@ function renderPermohonanBelumAdaPeneliti(data) {
   });
 
   panel.hidden = false;
-  daftar.hidden = tombol.getAttribute('aria-expanded') !== 'true';
+  panel.classList.add('has-pending-alert');
+
+  // Saat daftar pertama kali ditemukan setelah login, buka otomatis dan beri pulse 3 kali.
+  const tampilkanAlertAwal = !alertIntroPlayed;
+  if (tampilkanAlertAwal) {
+    alertIntroPlayed = true;
+    tombol.setAttribute('aria-expanded', 'true');
+    daftar.hidden = false;
+
+    if (priorityAlertTimer !== null) {
+      window.clearTimeout(priorityAlertTimer);
+      priorityAlertTimer = null;
+    }
+    if (priorityAlertFrame !== null) {
+      window.cancelAnimationFrame(priorityAlertFrame);
+      priorityAlertFrame = null;
+    }
+
+    priorityAlertFrame = window.requestAnimationFrame(() => {
+      priorityAlertFrame = null;
+      panel.classList.add('priority-alert-intro');
+      priorityAlertTimer = window.setTimeout(() => {
+        panel.classList.remove('priority-alert-intro');
+        priorityAlertTimer = null;
+      }, 2200);
+    });
+  } else {
+    daftar.hidden = tombol.getAttribute('aria-expanded') !== 'true';
+  }
+
   if (!daftar.hidden) requestAnimationFrame(sesuaikanJudulPermohonanBelumPeneliti);
 }
 
