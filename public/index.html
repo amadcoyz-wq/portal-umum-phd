@@ -26,6 +26,12 @@
     .view-title{margin:0 0 6px;color:var(--blue-dark);font-size:22px}.view-subtitle{margin:0 0 22px;color:var(--muted);font-size:14px}
     .back-link{border:0;background:transparent;color:var(--blue);padding:5px 0 14px;font-size:13px;font-weight:700;cursor:pointer}.back-link:hover{background:transparent;color:var(--blue-dark);text-decoration:underline}
     .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+    .skpd-autocomplete-wrap{position:relative;width:100%}
+    .skpd-autocomplete-menu{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:60;max-height:300px;overflow-y:auto;background:#fff;border:1px solid #cfd9e7;border-radius:9px;box-shadow:0 10px 24px rgba(24,48,82,.16)}
+    .skpd-autocomplete-menu[hidden]{display:none}
+    .skpd-autocomplete-option{display:block!important;width:100%;margin:0;padding:11px 13px!important;border:0!important;border-bottom:1px solid #edf1f6!important;border-radius:0!important;background:#fff!important;color:var(--ink)!important;text-align:left!important;font-size:13px!important;font-weight:400!important;justify-content:flex-start!important}
+    .skpd-autocomplete-option:last-child{border-bottom:0!important}
+    .skpd-autocomplete-option:hover,.skpd-autocomplete-option.active{background:#f1f5ff!important;color:var(--blue-dark)!important}
     .field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}
     label{font-size:13px;font-weight:700;color:#34445d}label .optional{font-weight:400;color:var(--muted)}
     input,select,textarea{width:100%;border:1px solid #cfd9e7;border-radius:9px;padding:12px 13px;font:inherit;font-size:14px;color:var(--ink);background:#fff;outline:none}
@@ -177,8 +183,11 @@
       <form id="publicRequestForm">
         <div class="form-grid">
           <div class="field">
-            <label for="asalDinas">Asal Dinas <span aria-hidden="true">*</span></label>
-            <input id="asalDinas" name="asalDinas" maxlength="180" required placeholder="Nama perangkat daerah">
+            <label for="asalDinas">Asal Dinas / SKPD <span aria-hidden="true">*</span></label>
+            <div class="skpd-autocomplete-wrap">
+              <input id="asalDinas" name="asalDinas" maxlength="180" required placeholder="Nama perangkat daerah" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="asalDinasOptions">
+              <div id="asalDinasOptions" class="skpd-autocomplete-menu" role="listbox" hidden></div>
+            </div>
           </div>
           <div class="field">
             <label for="tanggalSurat">Tanggal Surat <span aria-hidden="true">*</span></label>
@@ -748,6 +757,7 @@
     })();
   </script>
 
+<script src="/skpd-autocomplete.js"></script>
 <script src="/admin/admin-print.js"></script>
 </body>
 </html>
