@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, '..');
 const worker = fs.readFileSync(path.join(root, 'src/index.js'), 'utf8');
 const publicHtml = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
 const adminHtml = fs.readFileSync(path.join(root, 'public/admin/index.html'), 'utf8');
+const adminRenderer = fs.readFileSync(path.join(root, 'public/admin/renderer.js'), 'utf8');
 const printJs = fs.readFileSync(path.join(root, 'public/admin/admin-print.js'), 'utf8');
 const gasPatch = fs.readFileSync(path.join(root, 'apps-script/PUBLIC_PRINT_MAP_PATCH.gs'), 'utf8');
 const { SKPD_REFERENCES, filterSkpdReferences } = require('../public/skpd-autocomplete.js');
@@ -31,6 +32,29 @@ test('ADMIN new-request form uses the same single-column 45-SKPD autocomplete', 
   assert.ok(adminHtml.indexOf('<script src="/skpd-autocomplete.js"></script>') < adminHtml.indexOf('<script src="/admin/admin-api.js"></script>'));
   assert.ok(adminHtml.includes('id="asalDinas"'));
   assert.ok(adminHtml.includes('maxlength="180"'));
+});
+
+test('ADMIN shows the compact pending-researcher dropdown on the same page', () => {
+  assert.ok(adminHtml.includes('id="panelPermohonanBelumPeneliti"'));
+  assert.ok(adminHtml.includes('Permohonan Belum Memiliki Peneliti'));
+  assert.ok(adminHtml.includes('id="btnTogglePermohonanBelumPeneliti"'));
+  assert.ok(adminHtml.includes('id="jumlahPermohonanBelumPeneliti"'));
+  assert.ok(adminHtml.includes('id="daftarPermohonanBelumPeneliti"'));
+  assert.ok(adminHtml.includes('aria-controls="daftarPermohonanBelumPeneliti"'));
+  assert.ok(adminRenderer.includes('window.api.ambilDataRegister()'));
+  assert.ok(adminRenderer.includes("!String(baris[11] ?? '').trim()"));
+  assert.ok(adminRenderer.includes("nomor.textContent = String(baris[0] ?? '').trim();"));
+  assert.ok(adminRenderer.includes("teksJudul.textContent = '— ' + judul;"));
+  assert.doesNotMatch(adminRenderer, /nomor\.textContent\s*=\s*['"]Register\s*['"]/);
+});
+
+test('ADMIN pending-researcher titles are limited to 20 characters including ***', () => {
+  const helper = adminRenderer.match(/function judulRingkasBelumAdaPeneliti\(nilai\) \{[\\s\\S]*?\\n\}/);
+  assert.ok(helper, 'title truncation helper exists');
+  const truncate = vm.runInNewContext(helper[0] + '; judulRingkasBelumAdaPeneliti;');
+  assert.equal(truncate('123456789012345678901'), '12345678901234567***');
+  assert.equal(truncate('12345678901234567890'), '12345678901234567890');
+  assert.equal(truncate('Judul singkat'), 'Judul singkat');
 });
 
 test('SKPD autocomplete contains exactly 45 unique locked references', () => {
