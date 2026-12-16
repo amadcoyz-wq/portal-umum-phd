@@ -7,6 +7,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const worker = fs.readFileSync(path.join(root, 'src/index.js'), 'utf8');
 const publicHtml = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
+const adminHtml = fs.readFileSync(path.join(root, 'public/admin/index.html'), 'utf8');
 const printJs = fs.readFileSync(path.join(root, 'public/admin/admin-print.js'), 'utf8');
 const gasPatch = fs.readFileSync(path.join(root, 'apps-script/PUBLIC_PRINT_MAP_PATCH.gs'), 'utf8');
 const { SKPD_REFERENCES, filterSkpdReferences } = require('../public/skpd-autocomplete.js');
@@ -18,6 +19,18 @@ test('Public new-request form uses the single-column 45-SKPD autocomplete withou
   assert.ok(publicHtml.includes('<script src="/skpd-autocomplete.js"></script>'));
   assert.ok(publicHtml.includes("callPublicApi('/api/submit'"));
   assert.ok(publicHtml.includes('asalDinas:document.getElementById(\'asalDinas\').value'));
+});
+
+
+test('ADMIN new-request form uses the same single-column 45-SKPD autocomplete', () => {
+  assert.ok(adminHtml.includes('<div class="form-group full">'));
+  assert.ok(adminHtml.includes('<label for="asalDinas">Asal Dinas / SKPD</label>'));
+  assert.ok(adminHtml.includes('<div class="skpd-autocomplete-wrap">'));
+  assert.ok(adminHtml.includes('id="asalDinasOptions" class="skpd-autocomplete-menu" role="listbox"'));
+  assert.ok(adminHtml.includes('<script src="/skpd-autocomplete.js"></script>'));
+  assert.ok(adminHtml.indexOf('<script src="/skpd-autocomplete.js"></script>') < adminHtml.indexOf('<script src="/admin/admin-api.js"></script>'));
+  assert.ok(adminHtml.includes('id="asalDinas"'));
+  assert.ok(adminHtml.includes('maxlength="180"'));
 });
 
 test('SKPD autocomplete contains exactly 45 unique locked references', () => {

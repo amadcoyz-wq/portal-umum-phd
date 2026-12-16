@@ -62,6 +62,56 @@ body {
   gap: 8px;
 }
 
+/* Autocomplete SKPD 45: satu kolom penuh dengan daftar pilihan vertikal. */
+.skpd-autocomplete-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.skpd-autocomplete-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  max-height: 300px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #cfd9e7;
+  border-radius: 8px;
+  box-shadow: 0 10px 24px rgba(24, 48, 82, .16);
+}
+
+.skpd-autocomplete-menu[hidden] {
+  display: none;
+}
+
+.skpd-autocomplete-option {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 11px 13px !important;
+  border: 0 !important;
+  border-bottom: 1px solid #edf1f6 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  color: #243047 !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  text-align: left !important;
+  cursor: pointer;
+}
+
+.skpd-autocomplete-option:last-child {
+  border-bottom: 0 !important;
+}
+
+.skpd-autocomplete-option:hover,
+.skpd-autocomplete-option.active {
+  background: #f1f5ff !important;
+  color: #183f85 !important;
+}
+
 .full {
   grid-column: span 2;
 }
@@ -773,14 +823,22 @@ button:disabled {opacity:.55;cursor:wait;}
 
       <div class="form-grid">
 
-        <div class="form-group">
-          <label>Asal Dinas / SKPD</label>
-          <input
-            type="text"
-            id="asalDinas"
-            placeholder="Masukkan nama dinas"
-            required
-          >
+        <div class="form-group full">
+          <label for="asalDinas">Asal Dinas / SKPD</label>
+          <div class="skpd-autocomplete-wrap">
+            <input
+              type="text"
+              id="asalDinas"
+              placeholder="Pilih atau ketik nama SKPD"
+              maxlength="180"
+              autocomplete="off"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="asalDinasOptions"
+              required
+            >
+            <div id="asalDinasOptions" class="skpd-autocomplete-menu" role="listbox" hidden></div>
+          </div>
         </div>
 
         <div class="form-group">
@@ -1432,6 +1490,7 @@ document.addEventListener('click', function(event) {
   })();
 </script>
 
+<script src="/skpd-autocomplete.js"></script>
 <script src="/admin/admin-api.js"></script>
 <script src="/admin/admin-print.js"></script>
 <script src="/admin/renderer.js"></script>
