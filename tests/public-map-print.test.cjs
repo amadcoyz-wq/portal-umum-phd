@@ -26,6 +26,15 @@ test('Portal UMUM exposes print for a selected monitoring record without QR owne
   assert.ok(publicHtml.includes('src="/admin/admin-print.js"'));
 });
 
+test('shared renderer is publicly served for Monitoring but other admin assets remain protected', () => {
+  const publicRenderer = worker.indexOf('if (url.pathname === "/admin/admin-print.js")');
+  const adminSessionGate = worker.indexOf('if (!(await verifyAdminSession(request, env)))', publicRenderer);
+  assert.ok(publicRenderer >= 0, 'shared print renderer has an explicit public asset route');
+  assert.ok(adminSessionGate > publicRenderer, 'all other admin assets remain behind the session check');
+  assert.ok(worker.includes('return noStoreAsset(await env.ASSETS.fetch(request));'));
+  assert.ok(worker.includes('request.method !== "GET" && request.method !== "HEAD"'));
+});
+
 test('shared renderer supports an already-open preview window and F4 paper', () => {
   assert.ok(printJs.includes('preview(data, targetWindow)'));
   assert.ok(printJs.includes('targetWindow && !targetWindow.closed'));
