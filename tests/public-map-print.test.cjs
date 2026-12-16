@@ -34,6 +34,36 @@ test('ADMIN new-request form uses the same single-column 45-SKPD autocomplete', 
   assert.ok(adminHtml.includes('maxlength="180"'));
 });
 
+test('ADMIN uses a compact classic Windows two-column workspace', () => {
+  assert.ok(adminHtml.includes('<div class="container app-shell">'));
+  assert.ok(adminHtml.includes('<main class="workspace">'));
+  assert.ok(adminHtml.includes('<section class="form-pane">'));
+  assert.ok(adminHtml.includes('<section class="admin-pane">'));
+  assert.ok(adminHtml.includes('<div class="card form-card">'));
+  assert.ok(adminHtml.includes('<div class="card admin-card">'));
+  assert.ok(adminHtml.includes('class="admin-menu"'));
+  assert.ok(adminHtml.includes('ADMIN PHD — CLASSIC WINDOWS DESKTOP UI'));
+  assert.ok(adminHtml.includes('#D4D0C8'));
+  assert.ok(adminHtml.includes('Tahoma'));
+  assert.ok(adminHtml.includes('grid-template-columns: minmax(340px, 0.36fr) minmax(0, 0.64fr)'));
+  assert.ok(adminHtml.includes('id="permohonanForm"'));
+  assert.ok(adminHtml.includes('id="btnPermohonan" aria-pressed="false"'));
+  assert.ok(adminHtml.includes('id="btnSKSelesai" aria-pressed="false"'));
+  assert.ok(adminHtml.includes('id="btnBookingTanggal" aria-pressed="false"'));
+  assert.ok(adminHtml.indexOf('class="admin-card"') < adminHtml.indexOf('id="panelPermohonanBelumPeneliti"'));
+  assert.ok(!adminHtml.includes('<div class="container" style="margin-top:25px">'));
+});
+
+test('ADMIN opens Permohonan Koreksi by default and highlights the active tab', () => {
+  assert.ok(adminRenderer.includes("tampilkanRegister('permohonan');"));
+  const start = adminRenderer.indexOf('async function tampilkanRegister(jenis)');
+  const end = adminRenderer.indexOf("document.getElementById('btnPermohonan')", start);
+  const body = adminRenderer.slice(start, end);
+  assert.ok(body.includes("tombol.classList.toggle('active', aktif);"));
+  assert.ok(body.includes("tombol.setAttribute('aria-pressed', String(aktif));"));
+  assert.ok(body.includes("renderPermohonanBelumAdaPeneliti(cachePermohonan);"));
+});
+
 test('ADMIN shows the compact pending-researcher dropdown on the same page', () => {
   assert.ok(adminHtml.includes('id="panelPermohonanBelumPeneliti"'));
   assert.ok(adminHtml.includes('Permohonan Belum Memiliki Peneliti'));
