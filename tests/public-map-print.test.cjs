@@ -8,7 +8,38 @@ const root = path.resolve(__dirname, '..');
 const worker = fs.readFileSync(path.join(root, 'src/index.js'), 'utf8');
 const publicHtml = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
 const printJs = fs.readFileSync(path.join(root, 'public/admin/admin-print.js'), 'utf8');
+
+test('Public new-request form uses the single-column 45-SKPD autocomplete without changing submission flow', () => {
+  assert.match(publicHtml, /<label for="asalDinas">Asal Dinas \/ SKPD/);
+  assert.match(publicHtml, /class="skpd-autocomplete-wrap"[\s\S]*?id="asalDinas"/);
+  assert.match(publicHtml, /id="asalDinasOptions" class="skpd-autocomplete-menu" role="listbox"/);
+  assert.ok(publicHtml.includes('<script src="/skpd-autocomplete.js"></script>'));
+  assert.ok(publicHtml.includes("callPublicApi('/api/submit'"));
+  assert.ok(publicHtml.includes('asalDinas:document.getElementById(\'asalDinas\').value'));
+});
+
+test('SKPD autocomplete contains exactly 45 unique locked references', () => {
+  assert.equal(SKPD_REFERENCES.length, 45);
+  assert.equal(new Set(SKPD_REFERENCES).size, 45);
+  assert.equal(filterSkpdReferences('').length, 45);
+});
+
+test('SKPD autocomplete filters the locked list case-insensitively', () => {
+  assert.equal(filterSkpdReferences('Dinas').length, 16);
+  assert.equal(filterSkpdReferences('kecamatan').length, 11);
+  assert.equal(filterSkpdReferences('BAGIAN').length, 9);
+  assert.deepEqual(filterSkpdReferences('inspektorat'), ['Inspektorat Daerah Kab HST']);
+  assert.deepEqual(filterSkpdReferences('tidak ada referensi'), []);
+});
+
+test('SKPD autocomplete keeps manual typing available', () => {
+  const autocompleteJs = fs.readFileSync(path.join(root, 'public/skpd-autocomplete.js'), 'utf8');
+  assert.ok(autocompleteJs.includes('input.addEventListener("input"'));
+  assert.doesNotMatch(autocompleteJs, /setCustomValidity|reportValidity/);
+  assert.match(publicHtml, /id="asalDinas"[^>]*required/);
+});
 const gasPatch = fs.readFileSync(path.join(root, 'apps-script/PUBLIC_PRINT_MAP_PATCH.gs'), 'utf8');
+const { SKPD_REFERENCES, filterSkpdReferences } = require('../public/skpd-autocomplete.js');
 
 test('Worker print endpoint accepts a public register lookup via same-origin POST', () => {
   assert.ok(worker.includes('request.method === "POST" && url.pathname === "/api/public/print-map"'));
