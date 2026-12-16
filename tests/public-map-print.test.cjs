@@ -8,6 +8,8 @@ const root = path.resolve(__dirname, '..');
 const worker = fs.readFileSync(path.join(root, 'src/index.js'), 'utf8');
 const publicHtml = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
 const printJs = fs.readFileSync(path.join(root, 'public/admin/admin-print.js'), 'utf8');
+const gasPatch = fs.readFileSync(path.join(root, 'apps-script/PUBLIC_PRINT_MAP_PATCH.gs'), 'utf8');
+const { SKPD_REFERENCES, filterSkpdReferences } = require('../public/skpd-autocomplete.js');
 
 test('Public new-request form uses the single-column 45-SKPD autocomplete without changing submission flow', () => {
   assert.match(publicHtml, /<label for="asalDinas">Asal Dinas \/ SKPD/);
@@ -38,8 +40,6 @@ test('SKPD autocomplete keeps manual typing available', () => {
   assert.doesNotMatch(autocompleteJs, /setCustomValidity|reportValidity/);
   assert.match(publicHtml, /id="asalDinas"[^>]*required/);
 });
-const gasPatch = fs.readFileSync(path.join(root, 'apps-script/PUBLIC_PRINT_MAP_PATCH.gs'), 'utf8');
-const { SKPD_REFERENCES, filterSkpdReferences } = require('../public/skpd-autocomplete.js');
 
 test('Worker print endpoint accepts a public register lookup via same-origin POST', () => {
   assert.ok(worker.includes('request.method === "POST" && url.pathname === "/api/public/print-map"'));
