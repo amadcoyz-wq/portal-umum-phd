@@ -755,6 +755,16 @@ async function tampilkanRegister(jenis) {
   const searchRegisterHome = document.getElementById('searchRegisterHome');
   const searchSKSlot = document.getElementById('searchSKSlot');
 
+  // Sorot tab aktif dengan gaya tombol klasik; tidak mengubah alur data.
+  [
+    [btn1, jenis === 'permohonan'],
+    [btn2, jenis === 'skSelesai'],
+    [btn3, jenis === 'booking']
+  ].forEach(([tombol, aktif]) => {
+    tombol.classList.toggle('active', aktif);
+    tombol.setAttribute('aria-pressed', String(aktif));
+  });
+
   // Gunakan satu kotak pencarian yang sama: posisinya berpindah sesuai menu aktif.
   if (jenis === 'skSelesai') {
     searchSKSlot.appendChild(searchRegisterWrap);
@@ -2345,5 +2355,6 @@ document.addEventListener('click', async function(event) {
   }
 }, true);
 
-// Muat ringkasan saat halaman ADMIN dibuka agar informasi langsung terlihat.
-muatPermohonanBelumAdaPeneliti();
+// Buka PERMOHONAN KOREKSI secara otomatis karena merupakan menu yang paling sering digunakan.
+ // Data permohonan dan ringkasan peneliti dimuat melalui satu pemanggilan data yang sama.
+tampilkanRegister('permohonan');
