@@ -43,15 +43,20 @@ test('ADMIN shows the compact pending-researcher dropdown on the same page', () 
   assert.ok(adminHtml.includes('aria-controls="daftarPermohonanBelumPeneliti"'));
   assert.ok(adminRenderer.includes('window.api.ambilDataRegister()'));
   assert.ok(adminRenderer.includes("!String(baris[11] ?? '').trim()"));
-  assert.ok(adminRenderer.includes("nomor.textContent = String(baris[0] ?? '').trim();"));
-  assert.ok(adminRenderer.includes("teksJudul.textContent = '— ' + judul;"));
-  assert.doesNotMatch(adminRenderer, /nomor\.textContent\s*=\s*['"]Register\s*['"]/);
+  const renderStart = adminRenderer.indexOf('function renderPermohonanBelumAdaPeneliti');
+  const renderEnd = adminRenderer.indexOf('async function muatPermohonanBelumAdaPeneliti', renderStart);
+  const renderBody = adminRenderer.slice(renderStart, renderEnd);
+  assert.ok(renderBody.includes("nomor.textContent = String(baris[0] ?? '').trim();"));
+  assert.ok(renderBody.includes("teksJudul.textContent = '— ' + judul;"));
+  assert.ok(!renderBody.includes('Register '), 'dropdown must show the number only, without the word Register');
 });
 
 test('ADMIN pending-researcher titles are limited to 20 characters including ***', () => {
-  const helper = adminRenderer.match(/function judulRingkasBelumAdaPeneliti\(nilai\) \{[\\s\\S]*?\\n\}/);
-  assert.ok(helper, 'title truncation helper exists');
-  const truncate = vm.runInNewContext(helper[0] + '; judulRingkasBelumAdaPeneliti;');
+  const helperStart = adminRenderer.indexOf('function judulRingkasBelumAdaPeneliti');
+  const helperEnd = adminRenderer.indexOf('\n}', helperStart) + 2;
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'title truncation helper exists');
+  const helper = adminRenderer.slice(helperStart, helperEnd);
+  const truncate = vm.runInNewContext(helper + '; judulRingkasBelumAdaPeneliti;');
   assert.equal(truncate('123456789012345678901'), '12345678901234567***');
   assert.equal(truncate('12345678901234567890'), '12345678901234567890');
   assert.equal(truncate('Judul singkat'), 'Judul singkat');
