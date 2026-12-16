@@ -51,13 +51,13 @@ test('ADMIN shows the compact pending-researcher dropdown on the same page', () 
   assert.ok(!renderBody.includes('Register '), 'dropdown must show the number only, without the word Register');
 });
 
-test('ADMIN pending-researcher titles are limited to 20 characters including ***', () => {
+test('ADMIN pending-researcher titles show first 20 characters followed by ***', () => {
   const helperStart = adminRenderer.indexOf('function judulRingkasBelumAdaPeneliti');
   const helperEnd = adminRenderer.indexOf('\n}', helperStart) + 2;
   assert.ok(helperStart >= 0 && helperEnd > helperStart, 'title truncation helper exists');
   const helper = adminRenderer.slice(helperStart, helperEnd);
   const truncate = vm.runInNewContext(helper + '; judulRingkasBelumAdaPeneliti;');
-  assert.equal(truncate('123456789012345678901'), '12345678901234567***');
+  assert.equal(truncate('123456789012345678901'), '12345678901234567890***');
   assert.equal(truncate('12345678901234567890'), '12345678901234567890');
   assert.equal(truncate('Judul singkat'), 'Judul singkat');
 });

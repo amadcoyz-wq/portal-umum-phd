@@ -299,7 +299,7 @@ let tabSKAktif = ''; // kosong = belum ada jenis SK yang dipilih
  ****************************************/
 function judulRingkasBelumAdaPeneliti(nilai) {
   const judul = String(nilai ?? '').trim().replace(/\s+/g, ' ');
-  return judul.length > 20 ? judul.slice(0, 17).trimEnd() + '***' : judul;
+  return judul.length > 20 ? judul.slice(0, 20) + '***' : judul;
 }
 
 function renderPermohonanBelumAdaPeneliti(data) {
