@@ -72,7 +72,11 @@ test('ADMIN shows the compact pending-researcher dropdown on the same page', () 
   assert.ok(adminHtml.includes('id="daftarPermohonanBelumPeneliti"'));
   assert.ok(adminHtml.includes('aria-controls="daftarPermohonanBelumPeneliti"'));
   assert.ok(adminHtml.includes('id="jumlahPermohonanBelumPeneliti" class="unassigned-researcher-count"'));
+  assert.ok(adminHtml.includes('<span class="unassigned-researcher-alert" aria-hidden="true">⚠</span>'));
+  assert.ok(adminHtml.includes('.unassigned-researcher-alert {'));
+  assert.ok(adminHtml.includes('color: #C00000 !important;'));
   assert.ok(adminHtml.includes('.unassigned-researcher-count { color: #C00000 !important; font-weight: 700 !important; }'));
+  assert.match(adminHtml, /\.unassigned-researcher-title-text\s*\{[^}]*flex:\s*1 1 auto;[^}]*white-space:\s*nowrap;[^}]*overflow:\s*hidden;/s);
   assert.ok(!adminHtml.includes('.unassigned-researcher-number { color: #C00000 !important;'), 'dropdown register numbers retain their normal color');
   assert.ok(adminRenderer.includes('window.api.ambilDataRegister()'));
   assert.ok(adminRenderer.includes("!String(baris[11] ?? '').trim()"));
@@ -80,19 +84,26 @@ test('ADMIN shows the compact pending-researcher dropdown on the same page', () 
   const renderEnd = adminRenderer.indexOf('async function muatPermohonanBelumAdaPeneliti', renderStart);
   const renderBody = adminRenderer.slice(renderStart, renderEnd);
   assert.ok(renderBody.includes("nomor.textContent = String(baris[0] ?? '').trim();"));
-  assert.ok(renderBody.includes("teksJudul.textContent = '— ' + judul;"));
+  assert.ok(renderBody.includes("teksJudul.dataset.fullTitle = '— ' + judul;"));
+  assert.ok(renderBody.includes("requestAnimationFrame(sesuaikanJudulPermohonanBelumPeneliti)"));
+  assert.ok(adminRenderer.includes("window.addEventListener('resize', sesuaikanJudulPermohonanBelumPeneliti);"));
   assert.ok(!renderBody.includes('Register '), 'dropdown must show the number only, without the word Register');
 });
 
-test('ADMIN pending-researcher titles show first 20 characters followed by ***', () => {
+test('ADMIN pending-researcher titles fit the available table width and retain ***', () => {
   const helperStart = adminRenderer.indexOf('function judulRingkasBelumAdaPeneliti');
   const helperEnd = adminRenderer.indexOf('\n}', helperStart) + 2;
-  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'title truncation helper exists');
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'responsive title helper exists');
   const helper = adminRenderer.slice(helperStart, helperEnd);
   const truncate = vm.runInNewContext(helper + '; judulRingkasBelumAdaPeneliti;');
-  assert.equal(truncate('123456789012345678901'), '12345678901234567890***');
-  assert.equal(truncate('12345678901234567890'), '12345678901234567890');
-  assert.equal(truncate('Judul singkat'), 'Judul singkat');
+  const measureByCharacter = value => value.length;
+
+  assert.equal(truncate('1234567890123456789012345', 10, measureByCharacter), '1234567***');
+  assert.equal(truncate('1234567890123456789012345', 18, measureByCharacter), '123456789012345***');
+  assert.equal(truncate('Judul singkat', 40, measureByCharacter), 'Judul singkat');
+  assert.equal(truncate('  Judul   singkat  ', 40, measureByCharacter), 'Judul singkat');
+  assert.equal(truncate('1234567890123456789012345'), '1234567890123456789012345');
+  assert.ok(!helper.includes('slice(0, 20)'), 'title length is no longer fixed at 20 characters');
 });
 
 test('SKPD autocomplete contains exactly 45 unique locked references', () => {

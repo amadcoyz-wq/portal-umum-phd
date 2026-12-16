@@ -297,9 +297,47 @@ let tabSKAktif = ''; // kosong = belum ada jenis SK yang dipilih
  * Membaca kolom PENELITI yang sudah tersedia (indeks 11).
  * Tidak menambah endpoint, kolom spreadsheet, atau perubahan backend.
  ****************************************/
-function judulRingkasBelumAdaPeneliti(nilai) {
+function judulRingkasBelumAdaPeneliti(nilai, lebarMaks, ukurTeks) {
   const judul = String(nilai ?? '').trim().replace(/\s+/g, ' ');
-  return judul.length > 20 ? judul.slice(0, 20) + '***' : judul;
+  if (!judul) return '';
+  if (!Number.isFinite(lebarMaks) || lebarMaks <= 0 || typeof ukurTeks !== 'function') {
+    return judul;
+  }
+  if (ukurTeks(judul) <= lebarMaks) return judul;
+
+  const akhiran = '***';
+  let batasBawah = 0;
+  let batasAtas = judul.length;
+  while (batasBawah < batasAtas) {
+    const tengah = Math.ceil((batasBawah + batasAtas) / 2);
+    if (ukurTeks(judul.slice(0, tengah) + akhiran) <= lebarMaks) {
+      batasBawah = tengah;
+    } else {
+      batasAtas = tengah - 1;
+    }
+  }
+  return judul.slice(0, batasBawah) + akhiran;
+}
+
+function sesuaikanJudulPermohonanBelumPeneliti() {
+  const daftar = document.getElementById('daftarPermohonanBelumPeneliti');
+  if (!daftar || daftar.hidden) return;
+
+  const canvas = document.createElement('canvas');
+  const konteks = canvas.getContext('2d');
+  if (!konteks) return;
+
+  daftar.querySelectorAll('.unassigned-researcher-title-text').forEach(teksJudul => {
+    const judulLengkap = teksJudul.dataset.fullTitle || '';
+    const lebarTersedia = teksJudul.clientWidth;
+    const gaya = window.getComputedStyle(teksJudul);
+    konteks.font = `${gaya.fontWeight} ${gaya.fontSize} ${gaya.fontFamily}`;
+    teksJudul.textContent = judulRingkasBelumAdaPeneliti(
+      judulLengkap,
+      lebarTersedia,
+      teks => konteks.measureText(teks).width
+    );
+  });
 }
 
 function renderPermohonanBelumAdaPeneliti(data) {
@@ -333,11 +371,12 @@ function renderPermohonanBelumAdaPeneliti(data) {
     nomor.textContent = String(baris[0] ?? '').trim();
     item.appendChild(nomor);
 
-    const judul = judulRingkasBelumAdaPeneliti(baris[6]);
+    const judul = String(baris[6] ?? '').trim().replace(/\s+/g, ' ');
     if (judul) {
       const teksJudul = document.createElement('span');
       teksJudul.className = 'unassigned-researcher-title-text';
-      teksJudul.textContent = '— ' + judul;
+      teksJudul.dataset.fullTitle = '— ' + judul;
+      teksJudul.textContent = teksJudul.dataset.fullTitle;
       item.appendChild(teksJudul);
     }
 
@@ -346,6 +385,7 @@ function renderPermohonanBelumAdaPeneliti(data) {
 
   panel.hidden = false;
   daftar.hidden = tombol.getAttribute('aria-expanded') !== 'true';
+  if (!daftar.hidden) requestAnimationFrame(sesuaikanJudulPermohonanBelumPeneliti);
 }
 
 async function muatPermohonanBelumAdaPeneliti() {
@@ -369,9 +409,13 @@ if (tombolRingkasanPeneliti) {
     const daftar = document.getElementById('daftarPermohonanBelumPeneliti');
     const akanDibuka = tombolRingkasanPeneliti.getAttribute('aria-expanded') !== 'true';
     tombolRingkasanPeneliti.setAttribute('aria-expanded', String(akanDibuka));
-    if (daftar) daftar.hidden = !akanDibuka;
+    if (daftar) {
+      daftar.hidden = !akanDibuka;
+      if (akanDibuka) requestAnimationFrame(sesuaikanJudulPermohonanBelumPeneliti);
+    }
   });
 }
+window.addEventListener('resize', sesuaikanJudulPermohonanBelumPeneliti);
 
 /****************************************
  * REFERENSI DIALOG EDIT SK

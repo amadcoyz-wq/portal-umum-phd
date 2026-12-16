@@ -109,8 +109,10 @@ body {
   font-weight: 700;
 }
 .unassigned-researcher-title-text {
+  flex: 1 1 auto;
   min-width: 0;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
 }
 @media(max-width:600px) {
   .unassigned-researcher-head { padding: 11px 12px; }
@@ -1104,6 +1106,11 @@ button:disabled {opacity:.55;cursor:wait;}
     color: #000 !important;
     font: 11px/1.35 Tahoma, "Segoe UI", Arial, sans-serif !important;
   }
+  .unassigned-researcher-alert {
+    color: #C00000 !important;
+    font: bold 13px "Segoe UI Symbol", Tahoma, sans-serif !important;
+    line-height: 1 !important;
+  }
   .unassigned-researcher-count { color: #C00000 !important; font-weight: 700 !important; }
 
   .admin-menu {
@@ -1452,6 +1459,7 @@ button:disabled {opacity:.55;cursor:wait;}
     <div class="unassigned-researcher-head">
       <h2 class="unassigned-researcher-title">Permohonan Belum Memiliki Peneliti</h2>
       <button type="button" id="btnTogglePermohonanBelumPeneliti" class="unassigned-researcher-toggle" aria-expanded="false" aria-controls="daftarPermohonanBelumPeneliti">
+        <span class="unassigned-researcher-alert" aria-hidden="true">⚠</span>
         <span id="jumlahPermohonanBelumPeneliti" class="unassigned-researcher-count">0</span>
         <span class="unassigned-researcher-chevron" aria-hidden="true">▼</span>
       </button>
