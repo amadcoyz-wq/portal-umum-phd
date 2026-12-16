@@ -1113,6 +1113,63 @@ button:disabled {opacity:.55;cursor:wait;}
   }
   .unassigned-researcher-count { color: #C00000 !important; font-weight: 700 !important; }
 
+  /* Panel prioritas: terlihat jelas, tetap memakai estetika Windows klasik. */
+  .unassigned-researcher.has-pending-alert {
+    border: 2px solid #C00000 !important;
+    border-left: 5px solid #C00000 !important;
+    background: #FFF2CC !important;
+  }
+  .unassigned-researcher.has-pending-alert .unassigned-researcher-head {
+    padding: 7px 9px !important;
+    background: #FFF2CC !important;
+  }
+  .unassigned-researcher.has-pending-alert .unassigned-researcher-title {
+    color: #7F0000 !important;
+    font-weight: bold !important;
+  }
+  .unassigned-researcher.has-pending-alert .unassigned-researcher-toggle {
+    min-width: 154px !important;
+    gap: 6px !important;
+    padding: 5px 9px !important;
+    border: 2px outset #F4CCCC !important;
+    background: #C00000 !important;
+    color: #fff !important;
+    white-space: nowrap;
+  }
+  .unassigned-researcher.has-pending-alert .unassigned-researcher-toggle:hover {
+    background: #990000 !important;
+    color: #fff !important;
+  }
+  .unassigned-researcher.has-pending-alert .unassigned-researcher-alert,
+  .unassigned-researcher.has-pending-alert .unassigned-researcher-count {
+    color: #fff !important;
+  }
+  .unassigned-researcher-action-label {
+    color: #fff !important;
+    font: bold 10px Tahoma, "Segoe UI", Arial, sans-serif !important;
+  }
+  .unassigned-researcher.priority-alert-intro {
+    animation: priorityAlertPulse 700ms ease-in-out 3;
+  }
+  .unassigned-researcher.priority-alert-intro .unassigned-researcher-toggle {
+    animation: priorityBadgePulse 700ms ease-in-out 3;
+    transform-origin: right center;
+  }
+  @keyframes priorityAlertPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(192, 0, 0, 0); }
+    50% { box-shadow: 0 0 0 4px rgba(192, 0, 0, .24); }
+  }
+  @keyframes priorityBadgePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.07); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .unassigned-researcher.priority-alert-intro,
+    .unassigned-researcher.priority-alert-intro .unassigned-researcher-toggle {
+      animation: none !important;
+    }
+  }
+
   .admin-menu {
     display: flex;
     flex-wrap: wrap;
@@ -1303,6 +1360,13 @@ button:disabled {opacity:.55;cursor:wait;}
     .form-grid { grid-template-columns: minmax(0, 1fr); }
     .form-grid .full { grid-column: 1; }
     .admin-menu { align-items: stretch; }
+    .unassigned-researcher-head { gap: 6px; }
+    .unassigned-researcher.has-pending-alert .unassigned-researcher-toggle {
+      min-width: 132px !important;
+      gap: 4px !important;
+      padding: 5px 6px !important;
+    }
+    .unassigned-researcher-action-label { font-size: 9px !important; }
     #btnPermohonan, #btnSKSelesai, #btnBookingTanggal { flex: 1 1 calc(50% - 4px); }
     #btnResetDataOperasional { margin-left: 0 !important; }
     .monitor-tabs { display: flex; flex-direction: column; }
@@ -1461,6 +1525,7 @@ button:disabled {opacity:.55;cursor:wait;}
       <button type="button" id="btnTogglePermohonanBelumPeneliti" class="unassigned-researcher-toggle" aria-expanded="false" aria-controls="daftarPermohonanBelumPeneliti">
         <span class="unassigned-researcher-alert" aria-hidden="true">⚠</span>
         <span id="jumlahPermohonanBelumPeneliti" class="unassigned-researcher-count">0</span>
+        <span class="unassigned-researcher-action-label">PERLU TINDAKAN</span>
         <span class="unassigned-researcher-chevron" aria-hidden="true">▼</span>
       </button>
     </div>
