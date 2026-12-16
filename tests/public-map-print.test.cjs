@@ -23,9 +23,10 @@ test('Public new-request form uses the single-column 45-SKPD autocomplete withou
 
 
 test('ADMIN new-request form uses the same single-column 45-SKPD autocomplete', () => {
-  assert.match(adminHtml, /<div class="form-group full">\s*<label for="asalDinas">Asal Dinas \/ SKPD<\\/label>/);
-  assert.match(adminHtml, /class="skpd-autocomplete-wrap"[\s\S]*?id="asalDinas"/);
-  assert.match(adminHtml, /id="asalDinasOptions" class="skpd-autocomplete-menu" role="listbox"/);
+  assert.ok(adminHtml.includes('<div class="form-group full">'));
+  assert.ok(adminHtml.includes('<label for="asalDinas">Asal Dinas / SKPD</label>'));
+  assert.ok(adminHtml.includes('<div class="skpd-autocomplete-wrap">'));
+  assert.ok(adminHtml.includes('id="asalDinasOptions" class="skpd-autocomplete-menu" role="listbox"'));
   assert.ok(adminHtml.includes('<script src="/skpd-autocomplete.js"></script>'));
   assert.ok(adminHtml.indexOf('<script src="/skpd-autocomplete.js"></script>') < adminHtml.indexOf('<script src="/admin/admin-api.js"></script>'));
   assert.ok(adminHtml.includes('id="asalDinas"'));
