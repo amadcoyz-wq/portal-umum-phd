@@ -102,7 +102,6 @@ test('ADMIN shows the compact pending-researcher dropdown on the same page', () 
   assert.ok(adminRenderer.includes('let alertIntroPlayed = false;'));
   assert.ok(adminRenderer.includes("window.addEventListener('resize', sesuaikanJudulPermohonanBelumPeneliti);"));
   assert.ok(renderBody.includes("requestAnimationFrame(sesuaikanJudulPermohonanBelumPeneliti)"));
-  assert.ok(adminRenderer.includes("window.addEventListener('resize', sesuaikanJudulPermohonanBelumPeneliti);"));
   assert.ok(!renderBody.includes('Register '), 'dropdown must show the number only, without the word Register');
 });
 
