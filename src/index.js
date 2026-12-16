@@ -297,6 +297,16 @@ async function handleAdminRequest(request, env, url) {
     return handleAdminApiRequest(request, env, url);
   }
 
+  // The public Monitoring page reuses this static renderer. Serve only this
+  // non-sensitive JavaScript asset without an ADMIN session; keep the rest
+  // of /admin/* behind the normal session check.
+  if (url.pathname === "/admin/admin-print.js") {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return errorResponse("Metode permintaan tidak diizinkan.", 405);
+    }
+    return noStoreAsset(await env.ASSETS.fetch(request));
+  }
+
   if (!(await verifyAdminSession(request, env))) {
     return Response.redirect(new URL("/?admin=required", request.url), 302);
   }
