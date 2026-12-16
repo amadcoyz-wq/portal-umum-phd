@@ -156,6 +156,7 @@ form.addEventListener('submit', async function(event) {
 
     // Mengosongkan formulir setelah berhasil
     form.reset();
+    await muatPermohonanBelumAdaPeneliti();
 
 
   } catch (error) {
@@ -290,6 +291,87 @@ let cachePermohonan = [];
 let cacheBooking = [];
 let cacheSKSelesai = [];
 let tabSKAktif = ''; // kosong = belum ada jenis SK yang dipilih
+
+/****************************************
+ * RINGKASAN PERMOHONAN BELUM MEMILIKI PENELITI
+ * Membaca kolom PENELITI yang sudah tersedia (indeks 11).
+ * Tidak menambah endpoint, kolom spreadsheet, atau perubahan backend.
+ ****************************************/
+function judulRingkasBelumAdaPeneliti(nilai) {
+  const judul = String(nilai ?? '').trim().replace(/\s+/g, ' ');
+  return judul.length > 20 ? judul.slice(0, 17).trimEnd() + '***' : judul;
+}
+
+function renderPermohonanBelumAdaPeneliti(data) {
+  const panel = document.getElementById('panelPermohonanBelumPeneliti');
+  const tombol = document.getElementById('btnTogglePermohonanBelumPeneliti');
+  const jumlah = document.getElementById('jumlahPermohonanBelumPeneliti');
+  const daftar = document.getElementById('daftarPermohonanBelumPeneliti');
+  if (!panel || !tombol || !jumlah || !daftar) return;
+
+  const belumAdaPeneliti = (Array.isArray(data) ? data : []).filter(baris =>
+    String(baris[0] ?? '').trim() && !String(baris[11] ?? '').trim()
+  );
+
+  jumlah.textContent = String(belumAdaPeneliti.length);
+  daftar.replaceChildren();
+
+  if (!belumAdaPeneliti.length) {
+    panel.hidden = true;
+    daftar.hidden = true;
+    tombol.setAttribute('aria-expanded', 'false');
+    return;
+  }
+
+  belumAdaPeneliti.forEach(baris => {
+    const item = document.createElement('div');
+    item.className = 'unassigned-researcher-item';
+    item.setAttribute('role', 'listitem');
+
+    const nomor = document.createElement('span');
+    nomor.className = 'unassigned-researcher-number';
+    nomor.textContent = String(baris[0] ?? '').trim();
+    item.appendChild(nomor);
+
+    const judul = judulRingkasBelumAdaPeneliti(baris[6]);
+    if (judul) {
+      const teksJudul = document.createElement('span');
+      teksJudul.className = 'unassigned-researcher-title-text';
+      teksJudul.textContent = '— ' + judul;
+      item.appendChild(teksJudul);
+    }
+
+    daftar.appendChild(item);
+  });
+
+  panel.hidden = false;
+  daftar.hidden = tombol.getAttribute('aria-expanded') !== 'true';
+}
+
+async function muatPermohonanBelumAdaPeneliti() {
+  if (!window.api || typeof window.api.ambilDataRegister !== 'function') return;
+  try {
+    const hasil = await window.api.ambilDataRegister();
+    if (!hasil || !hasil.success) {
+      throw new Error(hasil?.message || 'Data permohonan tidak dapat dimuat.');
+    }
+    renderPermohonanBelumAdaPeneliti(hasil.permohonan || []);
+  } catch (error) {
+    const panel = document.getElementById('panelPermohonanBelumPeneliti');
+    if (panel) panel.hidden = true;
+    console.warn('Ringkasan permohonan belum memiliki peneliti tidak dapat dimuat:', error);
+  }
+}
+
+const tombolRingkasanPeneliti = document.getElementById('btnTogglePermohonanBelumPeneliti');
+if (tombolRingkasanPeneliti) {
+  tombolRingkasanPeneliti.addEventListener('click', () => {
+    const daftar = document.getElementById('daftarPermohonanBelumPeneliti');
+    const akanDibuka = tombolRingkasanPeneliti.getAttribute('aria-expanded') !== 'true';
+    tombolRingkasanPeneliti.setAttribute('aria-expanded', String(akanDibuka));
+    if (daftar) daftar.hidden = !akanDibuka;
+  });
+}
 
 /****************************************
  * REFERENSI DIALOG EDIT SK
@@ -736,6 +818,7 @@ async function tampilkanRegister(jenis) {
     cachePermohonan = hasil.permohonan || [];
     cacheBooking = hasil.booking || [];
     cacheSKSelesai = hasil.skSelesai || [];
+    renderPermohonanBelumAdaPeneliti(cachePermohonan);
 
     if (jenis === 'skSelesai') {
       pilihTabSK('');
@@ -2261,3 +2344,6 @@ document.addEventListener('click', async function(event) {
     alert('Tombol tidak dapat dijalankan: ' + (error.message || error));
   }
 }, true);
+
+// Muat ringkasan saat halaman ADMIN dibuka agar informasi langsung terlihat.
+muatPermohonanBelumAdaPeneliti();

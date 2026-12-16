@@ -28,6 +28,96 @@ body {
   margin-bottom: 25px;
 }
 
+/* Ringkasan ringkas: permohonan yang belum memiliki peneliti. */
+.unassigned-researcher {
+  margin: 0 auto 18px;
+  overflow: hidden;
+  border: 1px solid #dbe4f0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(24, 48, 82, .05);
+}
+.unassigned-researcher[hidden],
+.unassigned-researcher-list[hidden] {
+  display: none !important;
+}
+.unassigned-researcher-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 16px;
+  background: #f7faff;
+}
+.unassigned-researcher-title {
+  margin: 0;
+  color: #243047;
+  font-size: 15px;
+  font-weight: 700;
+}
+.unassigned-researcher-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: auto;
+  min-width: 48px;
+  margin: 0;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: #2459bd;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.unassigned-researcher-toggle:hover {
+  background: #19489e;
+}
+.unassigned-researcher-chevron {
+  display: inline-block;
+  font-size: 11px;
+  transition: transform .18s ease;
+}
+.unassigned-researcher-toggle[aria-expanded="true"] .unassigned-researcher-chevron {
+  transform: rotate(180deg);
+}
+.unassigned-researcher-list {
+  max-height: 240px;
+  overflow-y: auto;
+  border-top: 1px solid #e7edf5;
+}
+.unassigned-researcher-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid #edf1f6;
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.unassigned-researcher-item:last-child {
+  border-bottom: 0;
+}
+.unassigned-researcher-number {
+  flex: 0 0 auto;
+  color: #173f79;
+  font-weight: 700;
+}
+.unassigned-researcher-title-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media(max-width:600px) {
+  .unassigned-researcher-head { padding: 11px 12px; }
+  .unassigned-researcher-title { font-size: 13px; }
+  .unassigned-researcher-item { padding: 9px 12px; font-size: 12px; }
+}
+
 .header h1 {
   margin-bottom: 8px;
   font-size: 27px;
@@ -812,6 +902,17 @@ button:disabled {opacity:.55;cursor:wait;}
       </div>
     </div>
   </div>
+
+  <section id="panelPermohonanBelumPeneliti" class="unassigned-researcher" hidden aria-label="Permohonan belum memiliki peneliti">
+    <div class="unassigned-researcher-head">
+      <h2 class="unassigned-researcher-title">Permohonan Belum Memiliki Peneliti</h2>
+      <button type="button" id="btnTogglePermohonanBelumPeneliti" class="unassigned-researcher-toggle" aria-expanded="false" aria-controls="daftarPermohonanBelumPeneliti">
+        <span id="jumlahPermohonanBelumPeneliti">0</span>
+        <span class="unassigned-researcher-chevron" aria-hidden="true">▼</span>
+      </button>
+    </div>
+    <div id="daftarPermohonanBelumPeneliti" class="unassigned-researcher-list" hidden></div>
+  </section>
 
   <div class="card">
 
