@@ -71,7 +71,9 @@ test('ADMIN shows the compact pending-researcher dropdown on the same page', () 
   assert.ok(adminHtml.includes('id="jumlahPermohonanBelumPeneliti"'));
   assert.ok(adminHtml.includes('id="daftarPermohonanBelumPeneliti"'));
   assert.ok(adminHtml.includes('aria-controls="daftarPermohonanBelumPeneliti"'));
-  assert.ok(adminHtml.includes('.unassigned-researcher-number { color: #C00000 !important; font-weight: 700 !important; }'));
+  assert.ok(adminHtml.includes('id="jumlahPermohonanBelumPeneliti" class="unassigned-researcher-count"'));
+  assert.ok(adminHtml.includes('.unassigned-researcher-count { color: #C00000 !important; font-weight: 700 !important; }'));
+  assert.ok(!adminHtml.includes('.unassigned-researcher-number { color: #C00000 !important;'), 'dropdown register numbers retain their normal color');
   assert.ok(adminRenderer.includes('window.api.ambilDataRegister()'));
   assert.ok(adminRenderer.includes("!String(baris[11] ?? '').trim()"));
   const renderStart = adminRenderer.indexOf('function renderPermohonanBelumAdaPeneliti');
