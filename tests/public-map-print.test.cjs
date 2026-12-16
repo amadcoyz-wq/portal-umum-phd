@@ -57,7 +57,7 @@ test('ADMIN uses a compact classic Windows two-column workspace', () => {
 test('ADMIN opens Permohonan Koreksi by default and highlights the active tab', () => {
   assert.ok(adminRenderer.includes("tampilkanRegister('permohonan');"));
   const start = adminRenderer.indexOf('async function tampilkanRegister(jenis)');
-  const end = adminRenderer.indexOf("document.getElementById('btnPermohonan')", start);
+  const end = adminRenderer.indexOf("document.getElementById('btnPermohonan')\\n  .addEventListener", start);
   const body = adminRenderer.slice(start, end);
   assert.ok(body.includes("tombol.classList.toggle('active', aktif);"));
   assert.ok(body.includes("tombol.setAttribute('aria-pressed', String(aktif));"));
