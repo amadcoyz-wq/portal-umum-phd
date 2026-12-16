@@ -27,7 +27,8 @@ test('SKPD autocomplete contains exactly 45 unique locked references', () => {
 });
 
 test('SKPD autocomplete filters the locked list case-insensitively', () => {
-  assert.equal(filterSkpdReferences('Dinas').length, 16);
+  assert.equal(filterSkpdReferences('Dinas').length, 15);
+  assert.equal(filterSkpdReferences('Satuan Polisi').length, 1);
   assert.equal(filterSkpdReferences('kecamatan').length, 11);
   assert.equal(filterSkpdReferences('BAGIAN').length, 9);
   assert.deepEqual(filterSkpdReferences('inspektorat'), ['Inspektorat Daerah Kab HST']);
