@@ -50,3 +50,7 @@ Fitur akan:
 Jika backup gagal, rumus ditemukan pada area data, struktur header tidak sesuai, atau ada data di luar kolom yang dikenal, reset dibatalkan. Nomor register kembali mulai dari 1; baseline penomoran resmi SK yang dikonfigurasi di Apps Script tidak diubah.
 
 Jangan gunakan tombol reset pada database produksi sebelum backup dan cakupan penghapusan diperiksa.
+
+
+## Cetak Nota Dinas dari Detail Status Permohonan
+Tombol **CETAK NOTA DINAS** tersedia untuk seluruh pengunjung pada area kanan atas Detail Status Permohonan untuk SK Bupati dan SK Sekretaris Daerah. Tautan membuka `https://public-html-phd.amadcoyz.workers.dev/?register=442` (contoh) pada tab baru. Hanya nomor register diteruskan; fitur Cetak Lembar Depan Map dan sesi administrator tetap tidak berubah.

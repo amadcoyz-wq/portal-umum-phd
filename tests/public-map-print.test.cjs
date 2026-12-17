@@ -216,3 +216,19 @@ test('Apps Script rejects unknown, ambiguous, and malformed register selectors',
   assert.throws(() => context.publicAmbilDataCetakMap_({ nomorRegister: 'x'.repeat(41) }));
   assert.throws(() => makeGasContext([row, row]).publicAmbilDataCetakMap_({ nomorRegister: '17' }));
 });
+
+test('Tautan Nota Dinas sejajar dengan header detail, membuka tab baru, tanpa token', () => {
+  assert.match(publicHtml, /class="detail-header"[^>]*>[\s\S]*?id="detailRegisterChip"[\s\S]*?id="printNotaDinasBtn"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*hidden/);
+  assert.ok(publicHtml.includes('notaLink.hidden = !notaUrl'));
+  assert.ok(publicHtml.includes("else notaLink.removeAttribute('href')"));
+  const start = publicHtml.indexOf('function getNotaDinasUrl(item)');
+  const end = publicHtml.indexOf('function openRequestDetail(item)', start);
+  assert.ok(start >= 0 && end > start);
+  const ctx = vm.createContext({URL});
+  vm.runInContext(publicHtml.slice(start, end), ctx);
+  const result = ctx.getNotaDinasUrl({nomorRegister:442, jenisPHD:'SURAT KEPUTUSAN SEKRETARIS DAERAH', tokenQR:'secret-not-forwarded'});
+  assert.equal(result, 'https://public-html-phd.amadcoyz.workers.dev/?register=442');
+  assert.equal(ctx.getNotaDinasUrl({nomorRegister:'3',jenisPHD:'SURAT KEPUTUSAN BUPATI'}), 'https://public-html-phd.amadcoyz.workers.dev/?register=3');
+  for (const nomorRegister of ['0','442&x=y','abc','1'.repeat(41),'']) assert.equal(ctx.getNotaDinasUrl({nomorRegister,jenisPHD:'SK Bupati'}), '');
+  assert.equal(ctx.getNotaDinasUrl({nomorRegister:'442',jenisPHD:'SURAT LAINNYA'}),'');
+});

@@ -42,7 +42,13 @@
     .search-wrap{position:relative}.search-input{padding-left:42px;font-size:15px}.search-icon{position:absolute;left:14px;top:12px;color:#7b8aa1;font-size:18px;pointer-events:none}
     .suggestions{margin-top:15px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}.suggestions[hidden]{display:none}.suggestions-head{padding:11px 14px;background:#f4f7fc;color:#52647c;font-size:11px;font-weight:800;letter-spacing:.7px}
     .suggestion{display:block;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:#fff;color:var(--ink);padding:13px 15px;text-align:left;font-weight:400}.suggestion:last-child{border-bottom:0}.suggestion:hover{background:#f5f8ff}.suggestion strong{display:block;color:var(--blue-dark);font-size:14px;margin-bottom:3px}.suggestion span{display:block;font-size:12px;color:#596980;line-height:1.45}.suggestion .suggest-title{color:#34445d;margin-top:3px}.empty-state{padding:18px 14px;color:var(--muted);font-size:13px;text-align:center}
-    .detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.register-chip{display:inline-block;background:#edf3ff;color:var(--blue-dark);font-weight:800;border-radius:8px;padding:7px 10px;font-size:13px}
+    .detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .detail-header>div{min-width:0;flex:1 1 280px}
+    .detail-print-nota{flex:0 0 auto;align-self:flex-start;padding:10px 14px;background:var(--blue-dark);color:#fff;border-radius:8px;font-size:12px;line-height:1.4;white-space:nowrap}
+    .detail-print-nota:hover{background:#122f68}
+    .detail-print-nota:focus-visible{outline:3px solid #9bbcff;outline-offset:2px}
+    @media(max-width:550px){.detail-header>div{flex-basis:100%}.detail-print-nota{width:100%;margin-top:2px}}
+.register-chip{display:inline-block;background:#edf3ff;color:var(--blue-dark);font-weight:800;border-radius:8px;padding:7px 10px;font-size:13px}
     .status-badge{display:inline-flex;background:#eaf2ff;color:#174a9b;padding:10px 13px;border-radius:9px;font-size:13px;font-weight:800;margin:12px 0 16px}
     .detail-section{border:1px solid var(--line);border-radius:12px;margin-top:15px;overflow:hidden}.detail-section h3{font-size:12px;letter-spacing:.7px;color:#425675;background:#f5f8fc;margin:0;padding:11px 14px}.detail-rows{padding:3px 14px}.detail-row{display:grid;grid-template-columns:minmax(135px, .8fr) 1.5fr;gap:12px;padding:11px 0;border-bottom:1px solid #edf1f6;font-size:13px}.detail-row:last-child{border-bottom:0}.detail-label{color:var(--muted)}.detail-value{font-weight:600;overflow-wrap:anywhere}
     .contact-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}.contact-actions a{flex:1;min-width:130px;text-align:center;text-decoration:none}
@@ -258,6 +264,7 @@
           <h2 class="view-title">DETAIL STATUS PERMOHONAN</h2>
           <span class="register-chip" id="detailRegisterChip">NOMOR REGISTER</span>
         </div>
+        <a id="printNotaDinasBtn" class="button detail-print-nota" target="_blank" rel="noopener noreferrer" hidden>📄 CETAK NOTA DINAS</a>
       </div>
       <div class="detail-status-row">
   <div class="status-badge" id="detailStatus">
@@ -407,10 +414,27 @@
         if (seq === searchSequence) handleApiFailure(error);
       }
     }
+    // Deep link to the existing public RTF service; no token or private data is forwarded.
+    function getNotaDinasUrl(item) {
+      const register = String(item?.nomorRegister ?? '').trim();
+      const jenis = String(item?.jenisPHD ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+      const supported = /^(?:surat )?(?:keputusan|sk) (?:bupati|sekretaris daerah|sekda)$/.test(jenis);
+      if (!supported || !/^[1-9]\d{0,39}$/.test(register)) return '';
+      const url = new URL('https://public-html-phd.amadcoyz.workers.dev/');
+      url.searchParams.set('register', register);
+      return url.href;
+    }
+
     function openRequestDetail(item) {
       lastSelectedRequest = item;
       currentSearchTerm = document.getElementById('publicSearchInput').value;
       document.getElementById('detailRegisterChip').textContent = 'NOMOR REGISTER ' + item.nomorRegister;
+      const notaLink = document.getElementById('printNotaDinasBtn');
+      const notaUrl = getNotaDinasUrl(item);
+      notaLink.hidden = !notaUrl;
+      if (notaUrl) notaLink.href = notaUrl;
+      else notaLink.removeAttribute('href');
+
       {
   const statusEl = document.getElementById('detailStatus');
   const tanggalNaikEl = document.getElementById('detailNaikDate');
