@@ -465,8 +465,8 @@
 
   const tanggalNaik = String(item.tanggalBerkasNaik || '').trim();
 
-  if (statusNaik && tanggalNaik) {
-    tanggalNaikTextEl.textContent = tanggalNaik;
+  const statusSelesaiDiteliti = status === 'SELESAI DITELITI'; if ((statusNaik || statusSelesaiDiteliti) && tanggalNaik) {
+    tanggalNaikTextEl.textContent = (statusSelesaiDiteliti ? 'Tanggal Selesai Diteliti: ' : 'Tanggal Berkas Naik: ') + tanggalNaik;
     tanggalNaikEl.hidden = false;
   } else {
     tanggalNaikTextEl.textContent = '';
