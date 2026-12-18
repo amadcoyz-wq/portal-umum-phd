@@ -237,6 +237,10 @@
       </div>
       <p class="hint">Mode baca saja (<em>read-only</em>) tanpa perlu login. Data diambil langsung dari monitoring permohonan.</p>
       <p id="statusPesan" class="status-msg" role="status"></p>
+      <div id="waBackupBar" class="session-bar" hidden>
+        <span id="waBackupText">Notifikasi WhatsApp siap dikirim ke pemohon:</span>
+        <a id="waBackupLink" class="button btn-sm" style="background:#16834b" target="_blank" rel="noopener noreferrer">Kirim WA ke Pemohon</a>
+      </div>
       <div id="sessionBar" class="session-bar" hidden>
         <span>🔓 Mode ubah status aktif</span>
         <button id="btnLogoutPeneliti" class="btn-link" type="button">Kunci Sesi</button>
@@ -789,13 +793,30 @@
       }
     });
 
+    const waBackupBar = document.getElementById('waBackupBar');
+    const waBackupLink = document.getElementById('waBackupLink');
+    const waBackupText = document.getElementById('waBackupText');
+
     formStatus.addEventListener('submit', async e => {
       e.preventDefault();
       if (!itemEditAktif) return;
       pesanUbahStatus.hidden = true;
+      waBackupBar.hidden = true;
+
+      const regAktif = String(itemEditAktif.nomorRegister || '');
       const info = pilihStatusBaru.value === 'NAIK KE'
         ? 'NAIK KE ' + pilihTujuanAsisten.value
         : pilihStatusBaru.value;
+
+      // Buka tab kosong saat klik pengguna agar tidak diblokir popup blocker
+      const waTab = window.open('about:blank', '_blank');
+      if (waTab) {
+        try {
+          waTab.document.title = 'Menyiapkan WhatsApp Pemohon';
+          waTab.document.body.innerHTML = '<p style="font:16px Arial;padding:24px;color:#243047">Menyimpan status dan menyiapkan pesan WhatsApp…</p>';
+          waTab.opener = null;
+        } catch (_) {}
+      }
 
       simpanUbahStatus.disabled = true;
       simpanUbahStatus.textContent = 'MENYIMPAN...';
@@ -804,13 +825,14 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            nomorRegister: String(itemEditAktif.nomorRegister || ''),
+            nomorRegister: regAktif,
             info,
             tanggalBerkasNaik: inputTanggalStatus.value
           })
         });
         const json = await res.json();
         if (res.status === 401) {
+          if (waTab && !waTab.closed) waTab.close();
           dialogStatus.close();
           sessionBar.hidden = true;
           pendingItemSetelahPin = itemEditAktif;
@@ -820,10 +842,24 @@
         if (!res.ok || !json || json.success !== true) {
           throw new Error((json && json.message) || 'Gagal menyimpan status.');
         }
+
         dialogStatus.close();
         await muatDataPeneliti();
-        setPesan(`Status Register ${itemEditAktif.nomorRegister} berhasil diperbarui.`);
+
+        if (json.whatsappUrl) {
+          waBackupLink.href = json.whatsappUrl;
+          waBackupText.textContent = `Pesan WhatsApp siap dikirim ke ${json.pemohon || 'pemohon'} (${json.nomorHP || ''}):`;
+          waBackupBar.hidden = false;
+          if (waTab && !waTab.closed) {
+            waTab.location.replace(json.whatsappUrl);
+          }
+          setPesan(`Status Register ${regAktif} berhasil diperbarui. Membuka WhatsApp pemohon…`);
+        } else {
+          if (waTab && !waTab.closed) waTab.close();
+          setPesan(`Status Register ${regAktif} berhasil diperbarui. Nomor HP pemohon belum tersedia sehingga WhatsApp tidak dibuka.`);
+        }
       } catch (err) {
+        if (waTab && !waTab.closed) waTab.close();
         pesanUbahStatus.textContent = err && err.message ? err.message : 'Gagal menyimpan perubahan.';
         pesanUbahStatus.hidden = false;
       } finally {
