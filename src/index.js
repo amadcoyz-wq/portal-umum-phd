@@ -347,6 +347,50 @@ async function handleApiRequest(request, env, url) {
     }
   }
 
+  if (request.method === "GET" && url.pathname === "/api/qr") {
+    const token = String(url.searchParams.get("token") || "").trim();
+    if (!/^[A-Za-z0-9_-]{8,80}$/.test(token)) {
+      return errorResponse("Token QR tidak valid.", 400);
+    }
+    try {
+      const regData = await callAdminBackend(env, "ambilDataRegister", {});
+      const rows = Array.isArray(regData && regData.permohonan) ? regData.permohonan : [];
+      const row = rows.find(r => Array.isArray(r) && String(r[13] ?? "").trim() === token);
+      if (!row) {
+        return errorResponse("Data permohonan untuk QR ini tidak ditemukan.", 404);
+      }
+      const nomorRegister = String(row[0] ?? "").trim();
+      let info = String(row[10] ?? "").trim();
+      const selesaiRows = Array.isArray(regData && regData.skSelesai) ? regData.skSelesai : [];
+      for (const s of selesaiRows) {
+        if (!Array.isArray(s) || String(s[0] ?? "").trim() !== nomorRegister) continue;
+        const ttd = String(s[4] ?? "").trim();
+        if (/^(true|ya|sudah|1|✓|✔|ditandatangani)$/i.test(ttd)) {
+          info = "SK SUDAH SELESAI";
+          break;
+        }
+      }
+      return jsonResponse({
+        success: true,
+        item: {
+          nomorRegister,
+          tanggalInput: String(row[1] ?? "").trim(),
+          asalDinas: String(row[2] ?? "").trim(),
+          tanggalSurat: String(row[3] ?? "").trim(),
+          nomorSurat: String(row[4] ?? "").trim(),
+          jenisPHD: String(row[5] ?? "").trim(),
+          judulProdukHukum: String(row[6] ?? "").trim(),
+          info,
+          peneliti: String(row[11] ?? "").trim(),
+          tanggalBerkasNaik: String(row[12] ?? "").trim(),
+          kontakPeneliti: String(row[14] ?? "").trim()
+        }
+      });
+    } catch (error) {
+      return errorResponse(error && error.message ? error.message : "Gagal memuat data QR.", 502);
+    }
+  }
+
   if (request.method === "GET" && url.pathname === "/api/search") {
     const query = String(url.searchParams.get("q") || "").trim().slice(0, 100);
     try {
