@@ -482,21 +482,34 @@
       setPesan(`Memuat daftar berkas untuk ${nama}...`);
 
       try {
-        const queryDasar = nama.split(',')[0].trim();
-        const response = await fetch('/api/search?q=' + encodeURIComponent(queryDasar), {
-          cache: 'no-store',
-          headers: { Accept: 'application/json' }
-        });
-        let result;
-        try { result = await response.json(); }
-        catch (_) { throw new Error('Server memberikan respons yang tidak dapat dibaca.'); }
-        if (!response.ok || !result || result.success !== true) {
-          throw new Error(result && result.message ? result.message : 'Gagal memuat data permohonan.');
+        let result = null;
+        const targetNorm = normalisasiNama(nama);
+        try {
+          const response = await fetch('/api/peneliti/list?nama=' + encodeURIComponent(nama), {
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          });
+          const json = await response.json();
+          if (response.ok && json && json.success === true && Array.isArray(json.data)) {
+            result = json;
+          }
+        } catch (_) {}
+
+        if (!result) {
+          const queryDasar = nama.split(',')[0].trim();
+          const response = await fetch('/api/search?q=' + encodeURIComponent(queryDasar), {
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          });
+          try { result = await response.json(); }
+          catch (_) { throw new Error('Server memberikan respons yang tidak dapat dibaca.'); }
+          if (!response.ok || !result || result.success !== true) {
+            throw new Error(result && result.message ? result.message : 'Gagal memuat data permohonan.');
+          }
         }
 
-        const targetNorm = normalisasiNama(nama);
         semuaData = (Array.isArray(result.data) ? result.data : [])
-          .filter(item => normalisasiNama(item.peneliti) === targetNorm)
+          .filter(item => normalisasiNama(item.peneliti).includes(targetNorm))
           .sort((a, b) => angkaRegister(b.nomorRegister) - angkaRegister(a.nomorRegister));
 
         updateKPI(semuaData);
@@ -856,7 +869,7 @@
           setPesan(`Status Register ${regAktif} berhasil diperbarui. Membuka WhatsApp pemohon…`);
         } else {
           if (waTab && !waTab.closed) waTab.close();
-          setPesan(`Status Register ${regAktif} berhasil diperbarui. Nomor HP pemohon belum tersedia sehingga WhatsApp tidak dibuka.`);
+          setPesan(`Status Register ${regAktif} berhasil diperbarui. Nomor HP pemohon belum tersedia sehingga WhatsApp tidak dibuka.` + (json.kontakDiag ? ` (${json.kontakDiag})` : ''));
         }
       } catch (err) {
         if (waTab && !waTab.closed) waTab.close();
