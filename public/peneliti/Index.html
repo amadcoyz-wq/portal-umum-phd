@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Halaman Peneliti | Pelayanan Produk Hukum Daerah</title>
+  <style>
+    :root {
+      --blue: #2459bd;
+      --blue-dark: #183f85;
+      --ink: #1f2d45;
+      --muted: #66758b;
+      --line: #e3eaf3;
+      --bg: #f3f6fb;
+      --process-bg: #dbeafe;
+      --process-text: #1e40af;
+      --teliti-bg: #ede9fe;
+      --teliti-text: #6d28d9;
+      --naik-bg: #f59e0b;
+      --naik-text: #ffffff;
+      --selesai-bg: #dcfce7;
+      --selesai-text: #166534;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: Arial, Helvetica, sans-serif; line-height: 1.5; }
+
+    .topbar {
+      position: relative;
+      background: linear-gradient(120deg, var(--blue-dark), var(--blue));
+      color: #fff;
+      padding: 20px 18px;
+      box-shadow: 0 4px 16px rgba(24, 63, 133, 0.2);
+    }
+    .topbar-inner {
+      width: min(1040px, calc(100% - 16px));
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border: 2px solid rgba(255, 255, 255, .72);
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .5px;
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: clamp(17px, 3vw, 22px); margin: 0; font-weight: 800; letter-spacing: .3px; }
+    .brand p { margin: 2px 0 0; color: #e7efff; font-size: 12px; }
+
+    .btn-home {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      padding: 9px 15px;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--blue-dark);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .btn-home:hover { background: #edf3ff; }
+
+    .container { width: min(1040px, calc(100% - 28px)); margin: 24px auto 48px; }
+    .panel {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 8px 28px rgba(26, 54, 96, .06);
+      margin-bottom: 16px;
+    }
+
+    .picker-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
+    label { display: block; font-size: 13px; font-weight: 700; color: #34445d; margin-bottom: 6px; }
+    select, input[type="search"] {
+      width: 100%;
+      border: 1px solid #cfd9e7;
+      border-radius: 9px;
+      padding: 11px 13px;
+      font: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      background: #fff;
+      outline: none;
+    }
+    select:focus, input[type="search"]:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(36, 89, 189, .12); }
+
+    button, .button {
+      border: 0;
+      border-radius: 9px;
+      padding: 11px 15px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+    }
+    button:hover, .button:hover { background: var(--blue-dark); }
+    button:disabled { opacity: .6; cursor: wait; }
+    .btn-outline { background: #fff; color: var(--blue-dark); border: 1px solid #cfd9e7; }
+    .btn-outline:hover { background: #f3f6fb; }
+    .btn-sm { padding: 8px 12px; font-size: 12px; border-radius: 8px; }
+
+    .hint { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+    .status-msg { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+    .status-msg.error { color: #b42318; font-weight: 700; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 4px 14px rgba(26, 54, 96, .04);
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .kpi-value { font-size: 26px; font-weight: 800; color: var(--blue-dark); line-height: 1.1; }
+
+    .toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px; }
+    .filter-pills { display: flex; gap: 7px; flex-wrap: wrap; }
+    .pill {
+      border: 1px solid #cfd9e7;
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .pill:hover { background: #f3f6fb; }
+    .pill.active { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
+    .search-box { flex: 1 1 240px; max-width: 340px; }
+
+    .list { display: grid; gap: 12px; }
+    .item-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: #fff; display: grid; gap: 10px; }
+    .item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .register-chip { display: inline-block; background: #edf3ff; color: var(--blue-dark); font-weight: 800; border-radius: 8px; padding: 5px 10px; font-size: 12px; }
+    .status-badge { display: inline-flex; padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; background: #eaf2ff; color: #174a9b; }
+    .status-proses { background: var(--process-bg); color: var(--process-text); }
+    .status-teliti { background: var(--teliti-bg); color: var(--teliti-text); }
+    .status-naik { background: var(--naik-bg); color: var(--naik-text); }
+    .status-selesai { background: var(--selesai-bg); color: var(--selesai-text); }
+    .status-batal { background: #fdecec; color: #a12626; }
+
+    .item-title { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 16px; font-size: 13px; }
+    .meta-grid strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin-bottom: 1px; }
+    .meta-grid span { color: var(--ink); font-weight: 600; }
+
+    .item-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid #edf1f6; }
+    .empty-state { padding: 32px 14px; text-align: center; color: var(--muted); font-size: 14px; }
+    [hidden] { display: none !important; }
+
+    @media (max-width: 720px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .picker-row { grid-template-columns: 1fr; }
+      .search-box { max-width: none; }
+    }
+
+    dialog {
+      width: min(460px, calc(100% - 28px));
+      padding: 0;
+      border: 0;
+      border-radius: 16px;
+      color: var(--ink);
+      box-shadow: 0 24px 70px rgba(13, 31, 60, .28);
+    }
+    dialog::backdrop { background: rgba(12, 28, 54, .58); backdrop-filter: blur(3px); }
+    .modal-card { padding: 22px; }
+    .modal-card h2 { margin: 0 0 6px; color: var(--blue-dark); font-size: 19px; }
+    .modal-sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .modal-field { margin-bottom: 14px; }
+    .modal-field input[type="date"], .modal-field input[type="password"], .modal-field input[type="text"] {
+      width: 100%;
+      border: 1px solid #cfd9e7;
+      border-radius: 9px;
+      padding: 11px 13px;
+      font: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      background: #fff;
+    }
+    .pin-input { text-align: center; letter-spacing: 10px; font-size: 22px !important; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    .btn-secondary { background: #64748b; color: #fff; }
+    .btn-secondary:hover { background: #475569; }
+    .btn-warning { background: #d97706; color: #fff; }
+    .btn-warning:hover { background: #b45309; }
+    .modal-msg { margin: 10px 0 0; font-size: 12px; color: #b42318; font-weight: 700; }
+    .session-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--muted); }
+    .btn-link { background: transparent; color: var(--blue-dark); padding: 4px 8px; font-size: 12px; border: 1px solid #cfd9e7; border-radius: 999px; }
+    .btn-link:hover { background: #edf3ff; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">HST</div>
+        <div>
+          <h1>DAFTAR BERKAS PENELITI</h1>
+          <p>Bagian Hukum Sekretariat Daerah Kabupaten Hulu Sungai Tengah</p>
+        </div>
+      </div>
+      <a class="btn-home" href="/">← Kembali ke Portal</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <div class="picker-row">
+        <div>
+          <label for="pilihPeneliti">Pilih Nama Peneliti</label>
+          <select id="pilihPeneliti">
+            <option value="">-- Pilih nama peneliti untuk melihat daftar berkas --</option>
+          </select>
+        </div>
+        <button id="btnMuat" type="button">Muat Ulang</button>
+      </div>
+      <p class="hint">Mode baca saja (<em>read-only</em>) tanpa perlu login. Data diambil langsung dari monitoring permohonan.</p>
+      <p id="statusPesan" class="status-msg" role="status"></p>
+      <div id="waBackupBar" class="session-bar" hidden>
+        <span id="waBackupText">Notifikasi WhatsApp siap dikirim ke pemohon:</span>
+        <a id="waBackupLink" class="button btn-sm" style="background:#16834b" target="_blank" rel="noopener noreferrer">Kirim WA ke Pemohon</a>
+      </div>
+      <div id="sessionBar" class="session-bar" hidden>
+        <span>🔓 Mode ubah status aktif</span>
+        <button id="btnLogoutPeneliti" class="btn-link" type="button">Kunci Sesi</button>
+      </div>
+    </section>
+
+    <section id="ringkasanArea" hidden>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">Total Berkas</div><div id="kpiTotal" class="kpi-value">0</div></div>
+        <div class="kpi"><div class="kpi-label">Dalam Proses Koreksi</div><div id="kpiProses" class="kpi-value">0</div></div>
+        <div class="kpi"><div class="kpi-label">Selesai Diteliti</div><div id="kpiSelesai" class="kpi-value">0</div></div>
+        <div class="kpi"><div class="kpi-label">Naik ke Asisten</div><div id="kpiNaik" class="kpi-value">0</div></div>
+      </div>
+
+      <section class="panel">
+        <div class="toolbar">
+          <div class="filter-pills" role="tablist" aria-label="Filter status berkas">
+            <button class="pill active" type="button" data-filter="ALL">Semua</button>
+            <button class="pill" type="button" data-filter="PROSES">Dalam Proses</button>
+            <button class="pill" type="button" data-filter="TELITI">Selesai Diteliti</button>
+            <button class="pill" type="button" data-filter="NAIK">Naik ke Asisten</button>
+          </div>
+          <div class="search-box">
+            <input id="cariBerkas" type="search" placeholder="Cari nomor register, dinas, atau judul...">
+          </div>
+        </div>
+
+        <div id="daftarBerkas" class="list"></div>
+      </section>
+    </section>
+  </main>
+
+
+  <dialog id="dialogPinPeneliti" aria-labelledby="pinTitle">
+    <form id="formPinPeneliti" class="modal-card">
+      <h2 id="pinTitle">Verifikasi PIN Peneliti</h2>
+      <p class="modal-sub">Masukkan PIN 4 digit peneliti untuk mengubah status berkas dan tanggal status.</p>
+      <div class="modal-field">
+        <label for="inputPinPeneliti">PIN Peneliti (4 Digit)</label>
+        <input id="inputPinPeneliti" class="pin-input" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" required placeholder="••••">
+      </div>
+      <p id="pesanPin" class="modal-msg" hidden></p>
+      <div class="modal-actions">
+        <button id="batalPin" class="btn-secondary" type="button">BATAL</button>
+        <button id="simpanPin" type="submit">LANJUT</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogUbahStatus" aria-labelledby="ubahStatusTitle">
+    <form id="formUbahStatus" class="modal-card">
+      <h2 id="ubahStatusTitle">Ubah Status Berkas</h2>
+      <p id="ringkasanStatus" class="modal-sub"></p>
+      <div class="modal-field">
+        <label for="statusRegisterReadonly">Nomor Register</label>
+        <input id="statusRegisterReadonly" type="text" readonly style="background:#f3f6fb">
+      </div>
+      <div class="modal-field">
+        <label for="pilihStatusBaru">Status Berkas</label>
+        <select id="pilihStatusBaru" required>
+          <option value="DALAM PROSES KOREKSI">DALAM PROSES KOREKSI</option>
+          <option value="SELESAI DITELITI">SELESAI DITELITI</option>
+          <option value="NAIK KE">NAIK KE</option>
+          <option value="BATAL">BATAL</option>
+        </select>
+      </div>
+      <div id="wrapTujuanAsisten" class="modal-field" hidden>
+        <label for="pilihTujuanAsisten">Naik ke</label>
+        <select id="pilihTujuanAsisten">
+          <option value="">Pilih tujuan</option>
+          <option value="ASISTEN I">Asisten I</option>
+          <option value="ASISTEN II">Asisten II</option>
+          <option value="ASISTEN III">Asisten III</option>
+        </select>
+      </div>
+      <div class="modal-field">
+        <label for="inputTanggalStatus">Tanggal Status / Berkas Naik</label>
+        <input id="inputTanggalStatus" type="date">
+      </div>
+      <p id="pesanUbahStatus" class="modal-msg" hidden></p>
+      <div class="modal-actions">
+        <button id="batalUbahStatus" class="btn-secondary" type="button">BATAL</button>
+        <button id="simpanUbahStatus" type="submit">SIMPAN STATUS</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/admin/admin-print.js"></script>
+  <script>
+    const DAFTAR_PENELITI_RESMI = [
+      'HJ. WARNIDAH, SH',
+      'SAHRUJI, SH',
+      'TAHMIDILLAH, SHI',
+      'MUHAMMAD SAUKANI FAHMA, SH',
+      'GUSTI DHITA OKTAVINA SARI, SH',
+      'AYU RAMADHANI, SH',
+      'REZKI EKHWAN, SH',
+      'DEVI SRI DAYANTI, SH'
+    ];
+
+    const STORAGE_KEY = 'phd_peneliti_aktif';
+    const pilihPeneliti = document.getElementById('pilihPeneliti');
+    const btnMuat = document.getElementById('btnMuat');
+    const statusPesan = document.getElementById('statusPesan');
+    const ringkasanArea = document.getElementById('ringkasanArea');
+    const cariBerkas = document.getElementById('cariBerkas');
+    const daftarBerkas = document.getElementById('daftarBerkas');
+
+    let semuaData = [];
+    let filterAktif = 'ALL';
+
+    function normalisasiNama(teks) {
+      return String(teks || '').toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function escapeHtml(teks) {
+      return String(teks || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    }
+
+    function angkaRegister(reg) {
+      const m = String(reg || '').match(/^\d+/);
+      return m ? Number(m[0]) : -1;
+    }
+
+    function getNotaDinasUrl(item) {
+      const register = String(item?.nomorRegister ?? '').trim();
+      const jenis = String(item?.jenisPHD ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+      const supported = /^(?:surat )?(?:keputusan|sk) (?:bupati|sekretaris daerah|sekda)$/.test(jenis);
+      if (!supported || !/^[1-9]\d{0,39}$/.test(register)) return '';
+      const url = new URL('https://public-html-phd.amadcoyz.workers.dev/');
+      url.searchParams.set('register', register);
+      return url.href;
+    }
+
+    function kategoriStatus(statusText) {
+      const s = String(statusText || '').trim().toUpperCase();
+      if (/^NAIK KE ASISTEN\s+(I|II|III)\b/.test(s)) return 'NAIK';
+      if (s === 'SELESAI DITELITI') return 'TELITI';
+      if (s === 'SK SUDAH SELESAI') return 'SELESAI';
+      if (s === 'BATAL') return 'BATAL';
+      return 'PROSES';
+    }
+
+    function kelasBadge(kat) {
+      if (kat === 'NAIK') return 'status-naik';
+      if (kat === 'TELITI') return 'status-teliti';
+      if (kat === 'SELESAI') return 'status-selesai';
+      if (kat === 'BATAL') return 'status-batal';
+      return 'status-proses';
+    }
+
+    function setPesan(teks, isError = false) {
+      statusPesan.textContent = teks || '';
+      statusPesan.classList.toggle('error', Boolean(isError));
+    }
+
+    function updateKPI(items) {
+      let proses = 0, teliti = 0, naik = 0;
+      items.forEach(item => {
+        const kat = kategoriStatus(item.status);
+        if (kat === 'NAIK' || kat === 'SELESAI') naik++;
+        else if (kat === 'TELITI') teliti++;
+        else proses++;
+      });
+      document.getElementById('kpiTotal').textContent = items.length;
+      document.getElementById('kpiProses').textContent = proses;
+      document.getElementById('kpiSelesai').textContent = teliti;
+      document.getElementById('kpiNaik').textContent = naik;
+    }
+
+    function renderDaftar() {
+      const kata = normalisasiNama(cariBerkas.value);
+      const tersaring = semuaData.filter(item => {
+        const kat = kategoriStatus(item.status);
+        if (filterAktif !== 'ALL') {
+          if (filterAktif === 'NAIK' && kat !== 'NAIK' && kat !== 'SELESAI') return false;
+          if (filterAktif !== 'NAIK' && kat !== filterAktif) return false;
+        }
+        if (!kata) return true;
+        return normalisasiNama([
+          item.nomorRegister,
+          item.asalDinas,
+          item.judulProdukHukum,
+          item.jenisPHD,
+          item.status
+        ].join(' ')).includes(kata);
+      });
+
+      if (!tersaring.length) {
+        daftarBerkas.innerHTML = '<div class="empty-state">Tidak ada berkas yang cocok dengan filter saat ini.</div>';
+        return;
+      }
+
+      daftarBerkas.innerHTML = tersaring.map(item => {
+        const statusText = String(item.status || 'STATUS BELUM TERSEDIA').trim();
+        const kat = kategoriStatus(statusText);
+        const tglStatus = String(item.tanggalBerkasNaik || '').trim();
+        const showTgl = (kat === 'NAIK' || kat === 'TELITI') && tglStatus;
+        const labelTgl = kat === 'TELITI' ? 'Tanggal Selesai Diteliti' : 'Tanggal Berkas Naik';
+        const reg = String(item.nomorRegister || '').trim();
+        const regValid = !!reg && reg.length <= 40 && !/[\x00-\x1F]/.test(reg);
+        const notaUrl = getNotaDinasUrl(item);
+
+        return `
+          <article class="item-card">
+            <div class="item-head">
+              <div class="badges">
+                <span class="register-chip">REGISTER ${escapeHtml(reg || '-')}</span>
+                <span class="status-badge ${kelasBadge(kat)}">${escapeHtml(statusText)}</span>
+              </div>
+              <small style="color:var(--muted);font-weight:700">${escapeHtml(item.tanggalRegistrasi || '')}</small>
+            </div>
+            <h2 class="item-title">${escapeHtml(item.judulProdukHukum || 'Judul belum tersedia')}</h2>
+            <div class="meta-grid">
+              <div><strong>Asal Dinas</strong><span>${escapeHtml(item.asalDinas || '—')}</span></div>
+              <div><strong>Jenis Produk Hukum</strong><span>${escapeHtml(item.jenisPHD || '—')}</span></div>
+              ${showTgl ? `<div><strong>${labelTgl}</strong><span>${escapeHtml(tglStatus)}</span></div>` : ''}
+            </div>
+            ${(notaUrl || regValid) ? `
+              <div class="item-actions">
+                ${regValid ? `<button class="btn-warning btn-sm" type="button" data-edit-status="${escapeHtml(reg)}">✏ UBAH STATUS</button>` : ''}
+                ${notaUrl ? `<a class="button btn-sm" href="${notaUrl}" target="_blank" rel="noopener noreferrer">📄 CETAK NOTA DINAS</a>` : ''}
+                ${regValid ? `<button class="btn-outline btn-sm" type="button" data-print-map="${escapeHtml(reg)}">🖨 CETAK LEMBAR DEPAN MAP</button>` : ''}
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function muatDataPeneliti() {
+      const nama = pilihPeneliti.value;
+      if (!nama) {
+        semuaData = [];
+        ringkasanArea.hidden = true;
+        setPesan('');
+        return;
+      }
+
+      try { localStorage.setItem(STORAGE_KEY, nama); } catch (_) {}
+      btnMuat.disabled = true;
+      setPesan(`Memuat daftar berkas untuk ${nama}...`);
+
+      try {
+        let result = null;
+        const targetNorm = normalisasiNama(nama);
+        try {
+          const response = await fetch('/api/peneliti/list?nama=' + encodeURIComponent(nama), {
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          });
+          const json = await response.json();
+          if (response.ok && json && json.success === true && Array.isArray(json.data)) {
+            result = json;
+          }
+        } catch (_) {}
+
+        if (!result) {
+          const queryDasar = nama.split(',')[0].trim();
+          const response = await fetch('/api/search?q=' + encodeURIComponent(queryDasar), {
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          });
+          try { result = await response.json(); }
+          catch (_) { throw new Error('Server memberikan respons yang tidak dapat dibaca.'); }
+          if (!response.ok || !result || result.success !== true) {
+            throw new Error(result && result.message ? result.message : 'Gagal memuat data permohonan.');
+          }
+        }
+
+        semuaData = (Array.isArray(result.data) ? result.data : [])
+          .filter(item => normalisasiNama(item.peneliti).includes(targetNorm))
+          .sort((a, b) => angkaRegister(b.nomorRegister) - angkaRegister(a.nomorRegister));
+
+        updateKPI(semuaData);
+        ringkasanArea.hidden = false;
+        renderDaftar();
+        setPesan(`Menampilkan ${semuaData.length} berkas untuk ${nama}.`);
+      } catch (error) {
+        ringkasanArea.hidden = true;
+        setPesan(error && error.message ? error.message : 'Koneksi gagal. Silakan coba kembali.', true);
+      } finally {
+        btnMuat.disabled = false;
+      }
+    }
+
+    async function cetakMap(nomorRegisterCetak) {
+      if (!nomorRegisterCetak || nomorRegisterCetak.length > 40 || /[\x00-\x1F]/.test(nomorRegisterCetak)) return;
+      const jendelaCetak = window.open('about:blank', '_blank');
+      if (!jendelaCetak) {
+        alert('Popup diblokir. Izinkan popup untuk Portal UMUM PHD, lalu coba kembali.');
+        return;
+      }
+      try {
+        jendelaCetak.document.write('<!doctype html><title>Menyiapkan cetak</title><p style="font:16px Arial;padding:24px">Menyiapkan lembar depan map…</p>');
+        jendelaCetak.document.close();
+        const response = await fetch('/api/public/print-map', {
+          method: 'POST',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ nomorRegister: nomorRegisterCetak })
+        });
+        let result;
+        try { result = await response.json(); }
+        catch (_) { throw new Error('Respons server tidak dapat dibaca.'); }
+        if (!response.ok || !result || result.success !== true || !result.data) {
+          throw new Error(result && result.message ? result.message : 'Data cetak tidak tersedia.');
+        }
+        if (!window.adminPrint || typeof window.adminPrint.preview !== 'function') {
+          throw new Error('Mesin cetak belum berhasil dimuat. Muat ulang halaman.');
+        }
+        const rendered = window.adminPrint.preview(result.data, jendelaCetak);
+        if (!rendered || rendered.success !== true) {
+          throw new Error(rendered && rendered.message ? rendered.message : 'Pratinjau cetak gagal dibuat.');
+        }
+      } catch (error) {
+        if (jendelaCetak && !jendelaCetak.closed) {
+          jendelaCetak.document.open();
+          jendelaCetak.document.write('<!doctype html><meta charset="utf-8"><title>Gagal mencetak</title><p style="font:16px Arial;padding:24px;color:#a00">' +
+            escapeHtml(error && error.message ? error.message : 'Gagal menyiapkan cetak.') + '</p>');
+          jendelaCetak.document.close();
+        } else {
+          alert(error && error.message ? error.message : 'Gagal menyiapkan cetak.');
+        }
+      }
+    }
+
+    DAFTAR_PENELITI_RESMI.forEach(nama => {
+      const opt = document.createElement('option');
+      opt.value = nama;
+      opt.textContent = nama;
+      pilihPeneliti.appendChild(opt);
+    });
+
+    pilihPeneliti.addEventListener('change', () => {
+      filterAktif = 'ALL';
+      cariBerkas.value = '';
+      document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.filter === 'ALL'));
+      muatDataPeneliti();
+    });
+
+    btnMuat.addEventListener('click', muatDataPeneliti);
+    cariBerkas.addEventListener('input', renderDaftar);
+
+    document.querySelectorAll('.pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        filterAktif = pill.dataset.filter || 'ALL';
+        document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p === pill));
+        renderDaftar();
+      });
+    });
+
+    daftarBerkas.addEventListener('click', e => {
+      const btn = e.target.closest('[data-print-map]');
+      if (!btn) return;
+      cetakMap(btn.getAttribute('data-print-map'));
+    });
+
+    try {
+      const tersimpan = localStorage.getItem(STORAGE_KEY);
+      if (tersimpan && DAFTAR_PENELITI_RESMI.includes(tersimpan)) {
+        pilihPeneliti.value = tersimpan;
+        muatDataPeneliti();
+      }
+    } catch (_) {}
+
+    // ===== UBAH STATUS & TANGGAL (HANYA 2 FIELD, DILINDUNGI PIN) =====
+    const ASISTEN_RULES = [
+      {
+        asisten: 'ASISTEN I',
+        patterns: [
+          /\bBAGIAN TATA PEMERINTAHAN\b/, /\bBAGIAN PEMERINTAHAN\b/, /\bBAGIAN HUKUM\b/,
+          /\bBAGIAN KESEJAHTERAAN RAKYAT\b/, /\bBAGIAN KESRA\b/,
+          /\bDINAS KEPENDUDUKAN DAN PENCATATAN SIPIL\b/, /\bDISDUKCAPIL\b/,
+          /\bDINAS PEMBERDAYAAN MASYARAKAT DAN DESA\b/, /\bDPMD\b/,
+          /\bDINAS PENDIDIKAN\b/, /\bDINAS KESEHATAN\b/, /\bRSUD\b/, /\bDAMANHURI\b/,
+          /\bDINAS SOSIAL\b/, /\bSATUAN POLISI PAMONG PRAJA\b/, /\bSATPOL PP\b/,
+          /\bBADAN KESATUAN BANGSA DAN POLITIK\b/, /\bKESBANGPOL\b/,
+          /\bBADAN PENANGGULANGAN BENCANA DAERAH\b/, /\bBPBD\b/,
+          /\bKECAMATAN\b/, /\bKELURAHAN\b/
+        ]
+      },
+      {
+        asisten: 'ASISTEN II',
+        patterns: [
+          /\bBAGIAN PEREKONOMIAN\b/, /\bBAGIAN ADMINISTRASI PEMBANGUNAN\b/,
+          /\bBAGIAN PENGADAAN BARANG DAN JASA\b/, /\bPBJ\b/,
+          /\bBADAN PERENCANAAN PEMBANGUNAN\b/, /\bBAPPERIDA\b/, /\bBAPPEDA\b/,
+          /\bDINAS PEKERJAAN UMUM DAN PENATAAN RUANG\b/, /\bDPUPR\b/,
+          /\bDINAS PERUMAHAN RAKYAT\b/, /\bPERKIM\b/, /\bDINAS PERHUBUNGAN\b/, /\bDISHUB\b/,
+          /\bDINAS LINGKUNGAN HIDUP\b/, /\bDINAS PERTANIAN\b/,
+          /\bDINAS KETAHANAN PANGAN DAN PERIKANAN\b/, /\bDINAS PERDAGANGAN\b/,
+          /\bDINAS PENANAMAN MODAL\b/, /\bDPMPTSP\b/,
+          /\bDINAS TENAGA KERJA\b/, /\bDINAS PERINDUSTRIAN TENAGA KERJA\b/,
+          /\bDINAS KEPEMUDAAN OLAHRAGA\b/, /\bDINAS PEMUDA OLAHRAGA\b/, /\bDISPORA\b/
+        ]
+      },
+      {
+        asisten: 'ASISTEN III',
+        patterns: [
+          /\bBAGIAN UMUM\b/, /\bBAGIAN ORGANISASI\b/,
+          /\bBAGIAN PROTOKOL DAN KOMUNIKASI PIMPINAN\b/, /\bPROKOPIM\b/,
+          /\bBAGIAN PERENCANAAN DAN KEUANGAN\b/,
+          /\bBADAN KEPEGAWAIAN DAN PENGEMBANGAN SUMBER DAYA MANUSIA\b/, /\bBKPSDMD\b/,
+          /\bBADAN PENGELOLA KEUANGAN DAN ASET DAERAH\b/, /\bBPKAD\b/,
+          /\bBADAN PENGELOLA PAJAK DAN RETRIBUSI DAERAH\b/, /\bBPPRD\b/,
+          /\bPENGELOLAAN KEUANGAN DAN PENDAPATAN DAERAH\b/, /\bBPKPD\b/,
+          /\bDINAS KOMUNIKASI\b/, /\bDISKOMINFO\b/,
+          /\bDINAS PERPUSTAKAAN DAN KEARSIPAN\b/, /\bDISPERSIP\b/
+        ]
+      }
+    ];
+
+    function asistenDariAsalDinas(asalDinas) {
+      const norm = normalisasiNama(asalDinas);
+      if (!norm) return '';
+      for (const rule of ASISTEN_RULES) {
+        if (rule.patterns.some(re => re.test(norm))) return rule.asisten;
+      }
+      return '';
+    }
+
+    function tanggalHariIniMakassar() {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date());
+      const y = parts.find(p => p.type === 'year').value;
+      const m = parts.find(p => p.type === 'month').value;
+      const d = parts.find(p => p.type === 'day').value;
+      return `${y}-${m}-${d}`;
+    }
+
+    function tanggalKeInputDate(tanggal) {
+      const teks = String(tanggal || '').trim();
+      if (!teks) return '';
+      if (/^\d{4}-\d{2}-\d{2}$/.test(teks)) return teks;
+      const m = teks.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (!m) return '';
+      return `${m[3]}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
+    }
+
+    const sessionBar = document.getElementById('sessionBar');
+    const btnLogoutPeneliti = document.getElementById('btnLogoutPeneliti');
+    const dialogPin = document.getElementById('dialogPinPeneliti');
+    const formPin = document.getElementById('formPinPeneliti');
+    const inputPin = document.getElementById('inputPinPeneliti');
+    const pesanPin = document.getElementById('pesanPin');
+    const dialogStatus = document.getElementById('dialogUbahStatus');
+    const formStatus = document.getElementById('formUbahStatus');
+    const pilihStatusBaru = document.getElementById('pilihStatusBaru');
+    const wrapTujuanAsisten = document.getElementById('wrapTujuanAsisten');
+    const pilihTujuanAsisten = document.getElementById('pilihTujuanAsisten');
+    const inputTanggalStatus = document.getElementById('inputTanggalStatus');
+    const pesanUbahStatus = document.getElementById('pesanUbahStatus');
+    const simpanUbahStatus = document.getElementById('simpanUbahStatus');
+
+    let itemEditAktif = null;
+    let pendingItemSetelahPin = null;
+
+    function aturFormStatus() {
+      const st = String(pilihStatusBaru.value || '').trim().toUpperCase();
+      const naik = st === 'NAIK KE';
+      wrapTujuanAsisten.hidden = !naik;
+      pilihTujuanAsisten.required = naik;
+      if (naik && !pilihTujuanAsisten.value && itemEditAktif) {
+        pilihTujuanAsisten.value = asistenDariAsalDinas(itemEditAktif.asalDinas);
+      }
+      if ((naik || st === 'SELESAI DITELITI' || st === 'BATAL') && !inputTanggalStatus.value) {
+        inputTanggalStatus.value = tanggalHariIniMakassar();
+      }
+    }
+
+    function bukaDialogUbahStatus(item) {
+      itemEditAktif = item;
+      document.getElementById('statusRegisterReadonly').value = String(item.nomorRegister || '');
+      document.getElementById('ringkasanStatus').textContent = `${item.asalDinas || ''} — ${item.judulProdukHukum || ''}`;
+      const statusLama = String(item.status || '').trim().toUpperCase();
+      const matchNaik = statusLama.match(/^NAIK KE (ASISTEN I{1,3})$/);
+      if (matchNaik) {
+        pilihStatusBaru.value = 'NAIK KE';
+        pilihTujuanAsisten.value = matchNaik[1];
+      } else if (statusLama === 'SELESAI DITELITI') {
+        pilihStatusBaru.value = 'SELESAI DITELITI';
+        pilihTujuanAsisten.value = '';
+      } else if (statusLama === 'BATAL') {
+        pilihStatusBaru.value = 'BATAL';
+        pilihTujuanAsisten.value = '';
+      } else {
+        pilihStatusBaru.value = 'DALAM PROSES KOREKSI';
+        pilihTujuanAsisten.value = '';
+      }
+      inputTanggalStatus.value = tanggalKeInputDate(item.tanggalBerkasNaik);
+      aturFormStatus();
+      pesanUbahStatus.hidden = true;
+      dialogStatus.showModal();
+    }
+
+    async function cekSesiPeneliti() {
+      try {
+        const res = await fetch('/api/peneliti/session', { cache: 'no-store' });
+        const json = await res.json();
+        const aktif = Boolean(json && json.authenticated);
+        sessionBar.hidden = !aktif;
+        return aktif;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function mulaiUbahStatus(reg) {
+      const item = semuaData.find(x => String(x.nomorRegister || '').trim() === reg);
+      if (!item) return;
+      const aktif = await cekSesiPeneliti();
+      if (aktif) {
+        bukaDialogUbahStatus(item);
+      } else {
+        pendingItemSetelahPin = item;
+        inputPin.value = '';
+        pesanPin.hidden = true;
+        dialogPin.showModal();
+        setTimeout(() => inputPin.focus(), 80);
+      }
+    }
+
+    inputPin.addEventListener('input', () => {
+      inputPin.value = inputPin.value.replace(/\D/g, '').slice(0, 4);
+    });
+    document.getElementById('batalPin').addEventListener('click', () => {
+      pendingItemSetelahPin = null;
+      dialogPin.close();
+    });
+    document.getElementById('batalUbahStatus').addEventListener('click', () => dialogStatus.close());
+    pilihStatusBaru.addEventListener('change', aturFormStatus);
+
+    formPin.addEventListener('submit', async e => {
+      e.preventDefault();
+      pesanPin.hidden = true;
+      const tombol = document.getElementById('simpanPin');
+      tombol.disabled = true;
+      try {
+        const res = await fetch('/api/peneliti/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: inputPin.value })
+        });
+        const json = await res.json();
+        if (!res.ok || !json || json.success !== true) {
+          throw new Error((json && json.message) || 'PIN Peneliti tidak sesuai.');
+        }
+        dialogPin.close();
+        sessionBar.hidden = false;
+        const target = pendingItemSetelahPin;
+        pendingItemSetelahPin = null;
+        if (target) bukaDialogUbahStatus(target);
+      } catch (err) {
+        pesanPin.textContent = err && err.message ? err.message : 'Gagal memverifikasi PIN.';
+        pesanPin.hidden = false;
+      } finally {
+        tombol.disabled = false;
+      }
+    });
+
+    btnLogoutPeneliti.addEventListener('click', async () => {
+      try {
+        await fetch('/api/peneliti/logout', { method: 'POST' });
+      } finally {
+        sessionBar.hidden = true;
+      }
+    });
+
+    const waBackupBar = document.getElementById('waBackupBar');
+    const waBackupLink = document.getElementById('waBackupLink');
+    const waBackupText = document.getElementById('waBackupText');
+
+    formStatus.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!itemEditAktif) return;
+      pesanUbahStatus.hidden = true;
+      waBackupBar.hidden = true;
+
+      const regAktif = String(itemEditAktif.nomorRegister || '');
+      const info = pilihStatusBaru.value === 'NAIK KE'
+        ? 'NAIK KE ' + pilihTujuanAsisten.value
+        : pilihStatusBaru.value;
+
+      // Buka tab kosong saat klik pengguna agar tidak diblokir popup blocker
+      const waTab = window.open('about:blank', '_blank');
+      if (waTab) {
+        try {
+          waTab.document.title = 'Menyiapkan WhatsApp Pemohon';
+          waTab.document.body.innerHTML = '<p style="font:16px Arial;padding:24px;color:#243047">Menyimpan status dan menyiapkan pesan WhatsApp…</p>';
+          waTab.opener = null;
+        } catch (_) {}
+      }
+
+      simpanUbahStatus.disabled = true;
+      simpanUbahStatus.textContent = 'MENYIMPAN...';
+      try {
+        const res = await fetch('/api/peneliti/update-status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nomorRegister: regAktif,
+            info,
+            tanggalBerkasNaik: inputTanggalStatus.value
+          })
+        });
+        const json = await res.json();
+        if (res.status === 401) {
+          if (waTab && !waTab.closed) waTab.close();
+          dialogStatus.close();
+          sessionBar.hidden = true;
+          pendingItemSetelahPin = itemEditAktif;
+          dialogPin.showModal();
+          return;
+        }
+        if (!res.ok || !json || json.success !== true) {
+          throw new Error((json && json.message) || 'Gagal menyimpan status.');
+        }
+
+        dialogStatus.close();
+        await muatDataPeneliti();
+
+        if (json.whatsappUrl) {
+          waBackupLink.href = json.whatsappUrl;
+          waBackupText.textContent = `Pesan WhatsApp siap dikirim ke ${json.pemohon || 'pemohon'} (${json.nomorHP || ''}):`;
+          waBackupBar.hidden = false;
+          if (waTab && !waTab.closed) {
+            waTab.location.replace(json.whatsappUrl);
+          }
+          setPesan(`Status Register ${regAktif} berhasil diperbarui. Membuka WhatsApp pemohon…`);
+        } else {
+          if (waTab && !waTab.closed) waTab.close();
+          setPesan(`Status Register ${regAktif} berhasil diperbarui. Nomor HP pemohon belum tersedia sehingga WhatsApp tidak dibuka.` + (json.kontakDiag ? ` (${json.kontakDiag})` : ''));
+        }
+      } catch (err) {
+        if (waTab && !waTab.closed) waTab.close();
+        pesanUbahStatus.textContent = err && err.message ? err.message : 'Gagal menyimpan perubahan.';
+        pesanUbahStatus.hidden = false;
+      } finally {
+        simpanUbahStatus.disabled = false;
+        simpanUbahStatus.textContent = 'SIMPAN STATUS';
+      }
+    });
+
+    daftarBerkas.addEventListener('click', e => {
+      const btnEdit = e.target.closest('[data-edit-status]');
+      if (!btnEdit) return;
+      mulaiUbahStatus(btnEdit.getAttribute('data-edit-status'));
+    });
+
+    cekSesiPeneliti();
+  </script>
+</body>
+</html>
