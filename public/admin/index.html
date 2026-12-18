@@ -1657,6 +1657,10 @@ button:disabled {opacity:.55;cursor:wait;}
   <form id="formEditRegister">
     <label for="editRegister">Nomor register (tetap)</label>
     <input id="editRegister" readonly>
+    <label for="editAsalDinas">Asal Dinas / SKPD</label>
+    <input id="editAsalDinas" type="text" list="daftarAsalDinasEdit" maxlength="180" autocomplete="off" required placeholder="Pilih atau ketik nama Asal Dinas / SKPD">
+    <datalist id="daftarAsalDinasEdit"></datalist>
+    <small style="display:block;color:#64748b;margin:4px 0 12px">Perubahan disimpan pada kolom C — ASAL DINAS dan otomatis tersinkron ke SK SELESAI.</small>
     <label for="editJudul">Judul Produk Hukum</label>
     <textarea id="editJudul" rows="3" maxlength="2000" required placeholder="Masukkan judul produk hukum"></textarea>
     <small style="color:#64748b">Judul dapat diperbaiki tanpa mengubah nomor register atau QR Code.</small>
