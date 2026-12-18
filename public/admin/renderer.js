@@ -1917,8 +1917,25 @@ const tanggalEdit = document.getElementById('editTanggal');
 const pesanEdit = document.getElementById('pesanEdit');
 const simpanEdit = document.getElementById('simpanEdit');
 const batalEdit = document.getElementById('batalEdit');
+const editAsalDinas = document.getElementById('editAsalDinas');
 let dataEditAwal = null;
 let asalDinasEditAktif = '';
+
+function isiDaftarAsalDinasEdit() {
+  const datalist = document.getElementById('daftarAsalDinasEdit');
+  if (!datalist) return;
+  datalist.replaceChildren();
+  const unik = Array.from(new Set(
+    cachePermohonan
+      .map(item => String(item[2] ?? '').trim())
+      .filter(Boolean)
+  )).sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
+  unik.forEach(nama => {
+    const option = document.createElement('option');
+    option.value = nama;
+    datalist.appendChild(option);
+  });
+}
 
 function normalizeSkpdText(value) {
   return String(value || '')
@@ -2051,7 +2068,7 @@ function aturTujuanEdit() {
   document.getElementById('bagianTujuan').hidden = !naik;
   tujuanEdit.required = naik;
   if (naik && !tujuanEdit.value) {
-    tujuanEdit.value = asistenDariAsalDinas(asalDinasEditAktif);
+    tujuanEdit.value = asistenDariAsalDinas(editAsalDinas ? editAsalDinas.value.trim() : asalDinasEditAktif);
   } if ((statusEdit.value === 'NAIK KE' || statusEdit.value === 'SELESAI DITELITI') && !tanggalEdit.value) { tanggalEdit.value = tanggalHariIniMakassar(); }
 }
 
@@ -2079,10 +2096,18 @@ function bukaEditRegister(baris) {
   }
   formEdit.reset();
   pesanEdit.textContent = '';
-  dataEditAwal = {judulProdukHukum:String(baris[6] ?? ''), info:String(baris[10] ?? ''), peneliti:String(baris[11] ?? ''),
-    tanggal:String(baris[12] ?? ''), kontakPeneliti:String(baris[14] ?? '')};
-asalDinasEditAktif = String(baris[2] ?? '');
+  dataEditAwal = {
+    asalDinas:String(baris[2] ?? ''),
+    judulProdukHukum:String(baris[6] ?? ''),
+    info:String(baris[10] ?? ''),
+    peneliti:String(baris[11] ?? ''),
+    tanggal:String(baris[12] ?? ''),
+    kontakPeneliti:String(baris[14] ?? '')
+  };
+  asalDinasEditAktif = dataEditAwal.asalDinas;
+  isiDaftarAsalDinasEdit();
   document.getElementById('editRegister').value = baris[0];
+  if (editAsalDinas) editAsalDinas.value = dataEditAwal.asalDinas;
   document.getElementById('editJudul').value = dataEditAwal.judulProdukHukum;
   document.getElementById('editKontakPeneliti').value = dataEditAwal.kontakPeneliti;
   document.getElementById('ringkasanEdit').textContent =
@@ -2135,6 +2160,22 @@ document.getElementById('editPeneliti').addEventListener('change', function() {
   document.getElementById('editKontakPeneliti').value = nomor;
 });
 
+if (editAsalDinas) {
+  editAsalDinas.addEventListener('input', () => {
+    asalDinasEditAktif = editAsalDinas.value.trim();
+    const ringkasan = document.getElementById('ringkasanEdit');
+    if (ringkasan) {
+      ringkasan.textContent = `${asalDinasEditAktif} — ${document.getElementById('editJudul').value.trim()}`;
+    }
+  });
+  editAsalDinas.addEventListener('change', () => {
+    asalDinasEditAktif = editAsalDinas.value.trim();
+    if (statusEdit.value === 'NAIK KE') {
+      tujuanEdit.value = asistenDariAsalDinas(asalDinasEditAktif);
+    }
+  });
+}
+
 statusEdit.addEventListener('change', aturTujuanEdit);
 batalEdit.addEventListener('click', () => dialogEdit.close());
 dialogEdit.addEventListener('cancel', e => {
@@ -2144,8 +2185,15 @@ formEdit.addEventListener('submit', async e => {
   e.preventDefault();
   const info = statusEdit.value === 'NAIK KE'
     ? 'NAIK KE ' + tujuanEdit.value : statusEdit.value;
+  const asalDinasBaru = (editAsalDinas ? editAsalDinas.value : asalDinasEditAktif).trim();
+  if (!asalDinasBaru) {
+    pesanEdit.textContent = 'Asal Dinas / SKPD wajib diisi.';
+    if (editAsalDinas) editAsalDinas.focus();
+    return;
+  }
   const data = {
     nomorRegister:document.getElementById('editRegister').value,
+    asalDinas:asalDinasBaru,
     judulProdukHukum:document.getElementById('editJudul').value.trim(),
     peneliti:document.getElementById('editPeneliti').value.trim(),
     kontakPeneliti:document.getElementById('editKontakPeneliti').value.trim(),
