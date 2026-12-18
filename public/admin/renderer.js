@@ -390,7 +390,7 @@ function renderPermohonanBelumAdaPeneliti(data) {
 
     const nomor = document.createElement('span');
     nomor.className = 'unassigned-researcher-number';
-    nomor.textContent = register;
+    nomor.textContent = String(baris[0] ?? '').trim();
     topRow.appendChild(nomor);
 
     const judul = String(baris[6] ?? '').trim().replace(/\s+/g, ' ');
