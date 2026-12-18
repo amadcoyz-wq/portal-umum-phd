@@ -513,6 +513,69 @@ function buatWhatsappUrlStatus({ nomorHP, pemohon, asalDinas, nomorRegister, jud
 }
 
 async function handlePenelitiRequest(request, env, url) {
+  if (url.pathname === "/api/peneliti/list" && request.method === "GET") {
+    const nama = String(url.searchParams.get("nama") || "").trim();
+    const norm = v => String(v || "").toUpperCase().replace(/[^A-Z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+    const targetNorm = norm(nama);
+    if (!targetNorm) return errorResponse("Nama peneliti wajib dipilih.", 400);
+
+    const ambilRows = (res) => {
+      if (!res || typeof res !== "object") return [];
+      if (Array.isArray(res.data)) return res.data;
+      if (Array.isArray(res.rows)) return res.rows;
+      if (Array.isArray(res.permohonan)) return res.permohonan;
+      if (res.data && typeof res.data === "object") {
+        if (Array.isArray(res.data.permohonan)) return res.data.permohonan;
+        if (Array.isArray(res.data.rows)) return res.data.rows;
+        if (Array.isArray(res.data.data)) return res.data.data;
+      }
+      return [];
+    };
+
+    let rows = [];
+    let lastErr = "";
+    for (const arg of [{ jenis: "permohonan" }, { sheet: "PERMOHONAN KOREKSI" }, {}]) {
+      try {
+        const res = await callAdminBackend(env, "ambilDataRegister", arg);
+        const found = ambilRows(res);
+        if (found.length) { rows = found; break; }
+      } catch (e) {
+        lastErr = String(e && e.message ? e.message : e);
+      }
+    }
+
+    if (!rows.length) {
+      return errorResponse(lastErr || "Gagal mengambil daftar berkas peneliti dari spreadsheet.", 502);
+    }
+
+    const mapped = rows.map(r => {
+      if (Array.isArray(r)) {
+        return {
+          nomorRegister: String(r[0] ?? "").trim().replace(/\.0$/, ""),
+          tanggalRegistrasi: String(r[1] ?? "").trim(),
+          asalDinas: String(r[2] ?? "").trim(),
+          jenisPHD: String(r[5] ?? "").trim(),
+          judulProdukHukum: String(r[6] ?? "").trim(),
+          status: String(r[10] ?? "").trim(),
+          peneliti: String(r[11] ?? "").trim(),
+          tanggalBerkasNaik: String(r[12] ?? "").trim()
+        };
+      }
+      return {
+        nomorRegister: String(r.nomorRegister ?? r["NOMOR REGISTER"] ?? "").trim().replace(/\.0$/, ""),
+        tanggalRegistrasi: String(r.tanggalRegistrasi ?? r.tanggalInput ?? r["TANGGAL INPUT"] ?? "").trim(),
+        asalDinas: String(r.asalDinas ?? r["ASAL DINAS"] ?? "").trim(),
+        jenisPHD: String(r.jenisPHD ?? r["JENIS PHD"] ?? "").trim(),
+        judulProdukHukum: String(r.judulProdukHukum ?? r["JUDUL PRODUK HUKUM"] ?? "").trim(),
+        status: String(r.status ?? r.info ?? r.INFO ?? "").trim(),
+        peneliti: String(r.peneliti ?? r.PENELITI ?? "").trim(),
+        tanggalBerkasNaik: String(r.tanggalBerkasNaik ?? r["TANGGAL BERKAS NAIK"] ?? "").trim()
+      };
+    }).filter(item => item.nomorRegister && norm(item.peneliti).includes(targetNorm));
+
+    return jsonResponse({ success: true, data: mapped, total: mapped.length });
+  }
+
   if (url.pathname === "/api/peneliti/session" && request.method === "GET") {
     const authenticated = (await verifyPenelitiSession(request, env)) || (await verifyAdminSession(request, env));
     return jsonResponse({ success: true, authenticated });
