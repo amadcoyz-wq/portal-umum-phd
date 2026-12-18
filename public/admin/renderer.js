@@ -2044,6 +2044,7 @@ function isiDaftarPeneliti() {
   });
 
 }
+function tanggalHariIniMakassar() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
 
 function aturTujuanEdit() {
   const naik = statusEdit.value === 'NAIK KE';
@@ -2051,7 +2052,7 @@ function aturTujuanEdit() {
   tujuanEdit.required = naik;
   if (naik && !tujuanEdit.value) {
     tujuanEdit.value = asistenDariAsalDinas(asalDinasEditAktif);
-  }
+  } if ((statusEdit.value === 'NAIK KE' || statusEdit.value === 'SELESAI DITELITI') && !tanggalEdit.value) { tanggalEdit.value = tanggalHariIniMakassar(); }
 }
 
 function tanggalUntukInput(tanggal) {
