@@ -449,7 +449,7 @@ function renderPermohonanBelumAdaPeneliti(data) {
         return;
       }
 
-      if (!window.api || typeof window.api.editDataRegister !== 'function') {
+      if (!window.api || typeof window.api['editDataRegister'] !== 'function') {
         feedback.textContent = 'Koneksi penyimpanan belum tersedia.';
         feedback.hidden = false;
         return;
