@@ -635,21 +635,60 @@ async function handlePenelitiRequest(request, env, url) {
       // Ambil nama pemohon & nomor HP (kolom H & I) khusus untuk 1 register ini saja
       let pemohon = String(cocok.pemohon ?? "").trim();
       let nomorHP = String(cocok.nomorHP ?? "").trim();
+      let kontakDiag = "";
       if (!nomorHP) {
-        try {
-          const allReg = await callAdminBackend(env, "ambilDataRegister", { jenis: "permohonan" });
-          const rows = Array.isArray(allReg.data)
-            ? allReg.data
-            : (Array.isArray(allReg.rows) ? allReg.rows : []);
-          const foundRow = rows.find(r =>
-            Array.isArray(r) && String(r[0] ?? "").trim() === nomorRegister
-          );
-          if (foundRow) {
-            if (!pemohon) pemohon = String(foundRow[7] ?? "").trim();
-            if (!nomorHP) nomorHP = String(foundRow[8] ?? "").trim();
+        const regTarget = nomorRegister.replace(/\.0$/, "");
+        const ambilRows = (res) => {
+          if (!res || typeof res !== "object") return [];
+          if (Array.isArray(res.data)) return res.data;
+          if (Array.isArray(res.rows)) return res.rows;
+          if (Array.isArray(res.permohonan)) return res.permohonan;
+          if (res.data && typeof res.data === "object") {
+            if (Array.isArray(res.data.permohonan)) return res.data.permohonan;
+            if (Array.isArray(res.data.rows)) return res.data.rows;
+            if (Array.isArray(res.data.data)) return res.data.data;
           }
-        } catch (_) {
-          // Status tetap tersimpan walau pengambilan kontak pemohon gagal
+          return [];
+        };
+
+        const percobaan = [
+          { jenis: "permohonan" },
+          { sheet: "PERMOHONAN KOREKSI" },
+          {}
+        ];
+        for (const arg of percobaan) {
+          if (nomorHP) break;
+          try {
+            const allReg = await callAdminBackend(env, "ambilDataRegister", arg);
+            const rows = ambilRows(allReg);
+            if (!rows.length) {
+              kontakDiag = "keys:" + Object.keys(allReg || {}).join(",");
+              continue;
+            }
+            const foundRow = rows.find(r => {
+              if (Array.isArray(r)) {
+                return String(r[0] ?? "").trim().replace(/\.0$/, "") === regTarget;
+              }
+              if (r && typeof r === "object") {
+                return String(r.nomorRegister ?? r["NOMOR REGISTER"] ?? "").trim().replace(/\.0$/, "") === regTarget;
+              }
+              return false;
+            });
+            if (foundRow) {
+              if (Array.isArray(foundRow)) {
+                if (!pemohon) pemohon = String(foundRow[7] ?? "").trim();
+                if (!nomorHP) nomorHP = String(foundRow[8] ?? "").trim();
+              } else {
+                if (!pemohon) pemohon = String(foundRow.pemohon ?? foundRow.PEMOHON ?? "").trim();
+                if (!nomorHP) nomorHP = String(foundRow.nomorHP ?? foundRow["NOMOR HP"] ?? foundRow.noHP ?? "").trim();
+              }
+              if (!nomorHP) kontakDiag = "row_found_but_hp_empty";
+            } else {
+              kontakDiag = "row_not_found_in_" + rows.length;
+            }
+          } catch (e) {
+            kontakDiag = "err:" + String(e && e.message ? e.message : e).slice(0, 80);
+          }
         }
       }
 
@@ -669,7 +708,8 @@ async function handlePenelitiRequest(request, env, url) {
         message: hasil.message || "Status berkas berhasil diperbarui.",
         pemohon,
         nomorHP,
-        whatsappUrl
+        whatsappUrl,
+        kontakDiag
       });
     } catch (error) {
       return errorResponse(error && error.message ? error.message : "Gagal memperbarui status berkas.", 502);
