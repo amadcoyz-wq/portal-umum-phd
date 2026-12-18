@@ -159,6 +159,7 @@
     .status-teliti { background: var(--teliti-bg); color: var(--teliti-text); }
     .status-naik { background: var(--naik-bg); color: var(--naik-text); }
     .status-selesai { background: var(--selesai-bg); color: var(--selesai-text); }
+    .status-batal { background: #fdecec; color: #a12626; }
 
     .item-title { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
     .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 16px; font-size: 13px; }
@@ -304,6 +305,7 @@
           <option value="DALAM PROSES KOREKSI">DALAM PROSES KOREKSI</option>
           <option value="SELESAI DITELITI">SELESAI DITELITI</option>
           <option value="NAIK KE">NAIK KE</option>
+          <option value="BATAL">BATAL</option>
         </select>
       </div>
       <div id="wrapTujuanAsisten" class="modal-field" hidden>
@@ -379,6 +381,7 @@
       if (/^NAIK KE ASISTEN\s+(I|II|III)\b/.test(s)) return 'NAIK';
       if (s === 'SELESAI DITELITI') return 'TELITI';
       if (s === 'SK SUDAH SELESAI') return 'SELESAI';
+      if (s === 'BATAL') return 'BATAL';
       return 'PROSES';
     }
 
@@ -386,6 +389,7 @@
       if (kat === 'NAIK') return 'status-naik';
       if (kat === 'TELITI') return 'status-teliti';
       if (kat === 'SELESAI') return 'status-selesai';
+      if (kat === 'BATAL') return 'status-batal';
       return 'status-proses';
     }
 
@@ -706,7 +710,7 @@
       if (naik && !pilihTujuanAsisten.value && itemEditAktif) {
         pilihTujuanAsisten.value = asistenDariAsalDinas(itemEditAktif.asalDinas);
       }
-      if ((naik || st === 'SELESAI DITELITI') && !inputTanggalStatus.value) {
+      if ((naik || st === 'SELESAI DITELITI' || st === 'BATAL') && !inputTanggalStatus.value) {
         inputTanggalStatus.value = tanggalHariIniMakassar();
       }
     }
@@ -722,6 +726,9 @@
         pilihTujuanAsisten.value = matchNaik[1];
       } else if (statusLama === 'SELESAI DITELITI') {
         pilihStatusBaru.value = 'SELESAI DITELITI';
+        pilihTujuanAsisten.value = '';
+      } else if (statusLama === 'BATAL') {
+        pilihStatusBaru.value = 'BATAL';
         pilihTujuanAsisten.value = '';
       } else {
         pilihStatusBaru.value = 'DALAM PROSES KOREKSI';
