@@ -1388,6 +1388,55 @@ button:disabled {opacity:.55;cursor:wait;}
   }
 }
 
+  #panelPermohonanBelumPeneliti {
+    margin-top: 12px !important;
+  }
+  .unassigned-researcher-list {
+    max-height: 260px !important;
+    overflow-y: auto;
+  }
+  .unassigned-researcher-item-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 7px 8px !important;
+    border-bottom: 1px solid #C0C0C0 !important;
+    color: #000 !important;
+    font: 11px/1.35 Tahoma, "Segoe UI", Arial, sans-serif !important;
+  }
+  .unassigned-researcher-item-row:last-child {
+    border-bottom: 0 !important;
+  }
+  .unassigned-researcher-item-top {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+  }
+  .unassigned-researcher-controls {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .unassigned-researcher-select {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 3px 5px !important;
+    font: 11px Tahoma, "Segoe UI", Arial, sans-serif !important;
+  }
+  .unassigned-researcher-save {
+    flex: 0 0 auto;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 3px 9px !important;
+    font: 11px Tahoma, "Segoe UI", Arial, sans-serif !important;
+    font-weight: bold !important;
+  }
+  .unassigned-researcher-feedback {
+    font-size: 10px;
+    color: #a12626;
+  }
 </style>
 </head>
 
@@ -1529,11 +1578,6 @@ button:disabled {opacity:.55;cursor:wait;}
 
     <div id="hasil"></div>
 
-      </div>
-    </section>
-
-    <section class="admin-pane">
-      <div class="card admin-card">
   <section id="panelPermohonanBelumPeneliti" class="unassigned-researcher" hidden aria-label="Permohonan belum memiliki peneliti">
     <div class="unassigned-researcher-head">
       <h2 class="unassigned-researcher-title">Permohonan Belum Memiliki Peneliti</h2>
@@ -1546,6 +1590,13 @@ button:disabled {opacity:.55;cursor:wait;}
     </div>
     <div id="daftarPermohonanBelumPeneliti" class="unassigned-researcher-list" hidden></div>
   </section>
+
+      </div>
+    </section>
+
+    <section class="admin-pane">
+      <div class="card admin-card">
+
 
 
 
