@@ -1,349 +1,175 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Halaman Peneliti | Pelayanan Produk Hukum Daerah</title>
   <style>
     :root {
-      --navy: #12326b;
-      --navy-dark: #0d244d;
-      --navy-soft: #eef3fb;
-      --bg: #f1f4f9;
-      --card: #ffffff;
-      --text: #18253d;
-      --muted: #5a6a85;
-      --border: #d9e1ee;
-      --process-bg: #fff4e5;
-      --process-text: #9a5400;
-      --done-bg: #f1ecff;
-      --done-text: #5132a8;
-      --up-bg: #e7f6ec;
-      --up-text: #17693a;
-      --shadow: 0 8px 24px rgba(18, 50, 107, 0.08);
-      --radius: 14px;
+      --blue: #2459bd;
+      --blue-dark: #183f85;
+      --ink: #1f2d45;
+      --muted: #66758b;
+      --line: #e3eaf3;
+      --bg: #f3f6fb;
+      --process-bg: #dbeafe;
+      --process-text: #1e40af;
+      --teliti-bg: #ede9fe;
+      --teliti-text: #6d28d9;
+      --naik-bg: #f59e0b;
+      --naik-text: #ffffff;
+      --selesai-bg: #dcfce7;
+      --selesai-text: #166534;
     }
 
     * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-    }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: Arial, Helvetica, sans-serif; line-height: 1.5; }
 
     .topbar {
-      background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+      position: relative;
+      background: linear-gradient(120deg, var(--blue-dark), var(--blue));
       color: #fff;
-      padding: 18px 20px;
-      box-shadow: 0 4px 16px rgba(13, 36, 77, 0.2);
+      padding: 20px 18px;
+      box-shadow: 0 4px 16px rgba(24, 63, 133, 0.2);
     }
-
     .topbar-inner {
-      max-width: 1120px;
+      width: min(1040px, calc(100% - 16px));
       margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
       flex-wrap: wrap;
     }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .badge-hst {
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
       width: 44px;
       height: 44px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      border: 2px solid rgba(255, 255, 255, .72);
+      border-radius: 12px;
       display: grid;
       place-items: center;
-      font-weight: 800;
       font-size: 13px;
-      letter-spacing: 0.06em;
+      font-weight: 800;
+      letter-spacing: .5px;
       flex-shrink: 0;
     }
+    .brand h1 { font-size: clamp(17px, 3vw, 22px); margin: 0; font-weight: 800; letter-spacing: .3px; }
+    .brand p { margin: 2px 0 0; color: #e7efff; font-size: 12px; }
 
-    .brand h1 {
-      margin: 0;
-      font-size: 18px;
-      letter-spacing: 0.02em;
-    }
-
-    .brand p {
-      margin: 2px 0 0;
-      font-size: 12px;
-      opacity: 0.88;
-    }
-
-    .btn-nav {
+    .btn-home {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       text-decoration: none;
-      background: #fff;
-      color: var(--navy);
-      font-weight: 700;
-      font-size: 13px;
-      padding: 9px 14px;
+      padding: 9px 15px;
       border-radius: 999px;
+      background: #fff;
+      color: var(--blue-dark);
+      font-size: 12px;
+      font-weight: 800;
       white-space: nowrap;
-      transition: transform 0.12s ease, opacity 0.12s ease;
     }
+    .btn-home:hover { background: #edf3ff; }
 
-    .btn-nav:hover { opacity: 0.92; transform: translateY(-1px); }
-
-    .container {
-      max-width: 1120px;
-      margin: 24px auto 48px;
-      padding: 0 16px;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
+    .container { width: min(1040px, calc(100% - 28px)); margin: 24px auto 48px; }
+    .panel {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
       padding: 20px;
-      margin-bottom: 18px;
+      box-shadow: 0 8px 28px rgba(26, 54, 96, .06);
+      margin-bottom: 16px;
     }
 
-    .picker-row {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 12px;
-      align-items: end;
-    }
-
-    label.field-label {
-      display: block;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--navy);
-      margin-bottom: 6px;
-    }
-
+    .picker-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
+    label { display: block; font-size: 13px; font-weight: 700; color: #34445d; margin-bottom: 6px; }
     select, input[type="search"] {
       width: 100%;
-      min-height: 44px;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      border: 1px solid #cfd9e7;
+      border-radius: 9px;
+      padding: 11px 13px;
+      font: inherit;
       font-size: 14px;
-      color: var(--text);
+      color: var(--ink);
       background: #fff;
+      outline: none;
     }
+    select:focus, input[type="search"]:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(36, 89, 189, .12); }
 
-    select:focus, input[type="search"]:focus {
-      outline: 2px solid rgba(18, 50, 107, 0.25);
-      border-color: var(--navy);
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      min-height: 44px;
-      padding: 0 16px;
+    button, .button {
       border: 0;
-      border-radius: 10px;
+      border-radius: 9px;
+      padding: 11px 15px;
+      background: var(--blue);
+      color: #fff;
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       text-decoration: none;
-      transition: opacity 0.12s ease, transform 0.12s ease;
-    }
-
-    .btn:hover:not(:disabled) { opacity: 0.92; transform: translateY(-1px); }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-
-    .btn-primary { background: var(--navy); color: #fff; }
-    .btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--border); }
-    .btn-sm { min-height: 34px; padding: 0 12px; font-size: 12px; border-radius: 8px; }
-
-    .hint {
-      margin: 8px 0 0;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    .kpi {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      box-shadow: 0 4px 12px rgba(18, 50, 107, 0.05);
-    }
-
-    .kpi-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    .kpi-value {
-      font-size: 26px;
-      font-weight: 800;
-      color: var(--navy);
-      line-height: 1.1;
-    }
-
-    .toolbar {
-      display: flex;
-      gap: 10px;
+      display: inline-flex;
+      justify-content: center;
       align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
+      gap: 6px;
     }
+    button:hover, .button:hover { background: var(--blue-dark); }
+    button:disabled { opacity: .6; cursor: wait; }
+    .btn-outline { background: #fff; color: var(--blue-dark); border: 1px solid #cfd9e7; }
+    .btn-outline:hover { background: #f3f6fb; }
+    .btn-sm { padding: 8px 12px; font-size: 12px; border-radius: 8px; }
 
-    .filter-pills {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .hint { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+    .status-msg { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+    .status-msg.error { color: #b42318; font-weight: 700; }
 
-    .pill {
-      border: 1px solid var(--border);
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi {
       background: #fff;
-      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 4px 14px rgba(26, 54, 96, .04);
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .kpi-value { font-size: 26px; font-weight: 800; color: var(--blue-dark); line-height: 1.1; }
+
+    .toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px; }
+    .filter-pills { display: flex; gap: 7px; flex-wrap: wrap; }
+    .pill {
+      border: 1px solid #cfd9e7;
+      background: #fff;
+      color: var(--ink);
       font-size: 12px;
       font-weight: 700;
       padding: 7px 12px;
       border-radius: 999px;
       cursor: pointer;
     }
+    .pill:hover { background: #f3f6fb; }
+    .pill.active { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
+    .search-box { flex: 1 1 240px; max-width: 340px; }
 
-    .pill.active {
-      background: var(--navy);
-      color: #fff;
-      border-color: var(--navy);
-    }
+    .list { display: grid; gap: 12px; }
+    .item-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: #fff; display: grid; gap: 10px; }
+    .item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .register-chip { display: inline-block; background: #edf3ff; color: var(--blue-dark); font-weight: 800; border-radius: 8px; padding: 5px 10px; font-size: 12px; }
+    .status-badge { display: inline-flex; padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; background: #eaf2ff; color: #174a9b; }
+    .status-proses { background: var(--process-bg); color: var(--process-text); }
+    .status-teliti { background: var(--teliti-bg); color: var(--teliti-text); }
+    .status-naik { background: var(--naik-bg); color: var(--naik-text); }
+    .status-selesai { background: var(--selesai-bg); color: var(--selesai-text); }
 
-    .search-box {
-      flex: 1 1 240px;
-      max-width: 340px;
-    }
+    .item-title { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 16px; font-size: 13px; }
+    .meta-grid strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin-bottom: 1px; }
+    .meta-grid span { color: var(--ink); font-weight: 600; }
 
-    .list {
-      display: grid;
-      gap: 12px;
-    }
+    .item-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid #edf1f6; }
+    .empty-state { padding: 32px 14px; text-align: center; color: var(--muted); font-size: 14px; }
+    [hidden] { display: none !important; }
 
-    .item-card {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      background: #fff;
-      display: grid;
-      gap: 10px;
-    }
-
-    .item-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .badges {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .reg-badge {
-      background: var(--navy-soft);
-      color: var(--navy);
-      font-weight: 800;
-      font-size: 12px;
-      padding: 5px 10px;
-      border-radius: 8px;
-    }
-
-    .status-badge {
-      font-size: 11px;
-      font-weight: 800;
-      padding: 5px 10px;
-      border-radius: 999px;
-      letter-spacing: 0.02em;
-    }
-
-    .status-process { background: var(--process-bg); color: var(--process-text); }
-    .status-done { background: var(--done-bg); color: var(--done-text); }
-    .status-up { background: var(--up-bg); color: var(--up-text); }
-
-    .item-title {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 8px 16px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .meta-grid strong {
-      display: block;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      color: #6d7c95;
-      margin-bottom: 1px;
-    }
-
-    .meta-grid span {
-      color: var(--text);
-      font-weight: 600;
-    }
-
-    .item-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      padding-top: 6px;
-      border-top: 1px solid #edf1f7;
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 36px 16px;
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    .status-msg {
-      margin: 10px 0 0;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .status-msg.error { color: #b42318; font-weight: 600; }
-
-    @media (max-width: 760px) {
+    @media (max-width: 720px) {
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .picker-row { grid-template-columns: 1fr; }
       .search-box { max-width: none; }
@@ -354,61 +180,49 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="badge-hst">HST</div>
+        <div class="brand-mark" aria-hidden="true">HST</div>
         <div>
           <h1>DAFTAR BERKAS PENELITI</h1>
           <p>Bagian Hukum Sekretariat Daerah Kabupaten Hulu Sungai Tengah</p>
         </div>
       </div>
-      <a class="btn-nav" href="/">← Kembali ke Portal</a>
+      <a class="btn-home" href="/">← Kembali ke Portal</a>
     </div>
   </header>
 
   <main class="container">
-    <section class="card">
+    <section class="panel">
       <div class="picker-row">
         <div>
-          <label class="field-label" for="pilihPeneliti">Pilih Nama Peneliti</label>
+          <label for="pilihPeneliti">Pilih Nama Peneliti</label>
           <select id="pilihPeneliti">
             <option value="">-- Pilih nama peneliti untuk melihat daftar berkas --</option>
           </select>
         </div>
-        <button id="btnMuat" class="btn btn-primary" type="button">Muat Ulang</button>
+        <button id="btnMuat" type="button">Muat Ulang</button>
       </div>
-      <p class="hint">Mode baca saja (<em>read-only</em>). Data diambil langsung dari monitoring permohonan tanpa perlu login.</p>
+      <p class="hint">Mode baca saja (<em>read-only</em>) tanpa perlu login. Data diambil langsung dari monitoring permohonan.</p>
       <p id="statusPesan" class="status-msg" role="status"></p>
     </section>
 
     <section id="ringkasanArea" hidden>
       <div class="kpi-grid">
-        <div class="kpi">
-          <div class="kpi-label">Total Berkas</div>
-          <div id="kpiTotal" class="kpi-value">0</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Dalam Proses Koreksi</div>
-          <div id="kpiProses" class="kpi-value">0</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Selesai Diteliti</div>
-          <div id="kpiSelesai" class="kpi-value">0</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-label">Naik ke Asisten</div>
-          <div id="kpiNaik" class="kpi-value">0</div>
-        </div>
+        <div class="kpi"><div class="kpi-label">Total Berkas</div><div id="kpiTotal" class="kpi-value">0</div></div>
+        <div class="kpi"><div class="kpi-label">Dalam Proses Koreksi</div><div id="kpiProses" class="kpi-value">0</div></div>
+        <div class="kpi"><div class="kpi-label">Selesai Diteliti</div><div id="kpiSelesai" class="kpi-value">0</div></div>
+        <div class="kpi"><div class="kpi-label">Naik ke Asisten</div><div id="kpiNaik" class="kpi-value">0</div></div>
       </div>
 
-      <section class="card">
+      <section class="panel">
         <div class="toolbar">
           <div class="filter-pills" role="tablist" aria-label="Filter status berkas">
             <button class="pill active" type="button" data-filter="ALL">Semua</button>
             <button class="pill" type="button" data-filter="PROSES">Dalam Proses</button>
-            <button class="pill" type="button" data-filter="SELESAI">Selesai Diteliti</button>
+            <button class="pill" type="button" data-filter="TELITI">Selesai Diteliti</button>
             <button class="pill" type="button" data-filter="NAIK">Naik ke Asisten</button>
           </div>
           <div class="search-box">
-            <input id="cariBerkas" type="search" placeholder="Cari nomor register, dinas, atau judul..." />
+            <input id="cariBerkas" type="search" placeholder="Cari nomor register, dinas, atau judul...">
           </div>
         </div>
 
@@ -430,9 +244,7 @@
       'DEVI SRI DAYANTI, SH'
     ];
 
-    const PUBLIC_HTML_NOTA_URL = 'https://public-html-phd.amadcoyz.workers.dev/';
     const STORAGE_KEY = 'phd_peneliti_aktif';
-
     const pilihPeneliti = document.getElementById('pilihPeneliti');
     const btnMuat = document.getElementById('btnMuat');
     const statusPesan = document.getElementById('statusPesan');
@@ -444,75 +256,11 @@
     let filterAktif = 'ALL';
 
     function normalisasiNama(teks) {
-      return String(teks || '')
-        .toUpperCase()
-        .replace(/[^A-Z0-9\s]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+      return String(teks || '').toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
     }
 
     function escapeHtml(teks) {
-      return String(teks || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function ambilNilai(obj, kunciList) {
-      for (const k of kunciList) {
-        if (obj && obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== '') {
-          return String(obj[k]).trim();
-        }
-      }
-      return '';
-    }
-
-    function normalisasiItem(item) {
-      if (Array.isArray(item)) {
-        return {
-          nomorRegister: String(item[0] ?? '').trim(),
-          tanggalInput: String(item[1] ?? '').trim(),
-          asalDinas: String(item[2] ?? '').trim(),
-          tanggalSurat: String(item[3] ?? '').trim(),
-          nomorSurat: String(item[4] ?? '').trim(),
-          jenisPHD: String(item[5] ?? '').trim(),
-          judulProdukHukum: String(item[6] ?? '').trim(),
-          pemohon: String(item[7] ?? '').trim(),
-          nomorHP: String(item[8] ?? '').trim(),
-          info: String(item[10] ?? '').trim(),
-          peneliti: String(item[11] ?? '').trim(),
-          tanggalBerkasNaik: String(item[12] ?? '').trim()
-        };
-      }
-      return {
-        nomorRegister: ambilNilai(item, ['nomorRegister', 'NOMOR REGISTER', 'register', 'noRegister']),
-        tanggalInput: ambilNilai(item, ['tanggalInput', 'TANGGAL INPUT', 'tanggalRegistrasi', 'tanggal']),
-        asalDinas: ambilNilai(item, ['asalDinas', 'ASAL DINAS', 'skpd']),
-        tanggalSurat: ambilNilai(item, ['tanggalSurat', 'TANGGAL SURAT']),
-        nomorSurat: ambilNilai(item, ['nomorSurat', 'NOMOR SURAT']),
-        jenisPHD: ambilNilai(item, ['jenisPHD', 'JENIS PHD', 'jenisProdukHukum']),
-        judulProdukHukum: ambilNilai(item, ['judulProdukHukum', 'JUDUL PRODUK HUKUM', 'judul']),
-        pemohon: ambilNilai(item, ['pemohon', 'PEMOHON']),
-        nomorHP: ambilNilai(item, ['nomorHP', 'NOMOR HP']),
-        info: ambilNilai(item, ['info', 'INFO', 'status']),
-        peneliti: ambilNilai(item, ['peneliti', 'PENELITI', 'namaPeneliti']),
-        tanggalBerkasNaik: ambilNilai(item, ['tanggalBerkasNaik', 'TANGGAL BERKAS NAIK', 'tanggalStatus', 'tanggalNaik'])
-      };
-    }
-
-    function kategoriStatus(info) {
-      const s = String(info || '').trim().toUpperCase();
-      if (s.startsWith('NAIK KE')) return 'NAIK';
-      if (s === 'SELESAI DITELITI') return 'SELESAI';
-      return 'PROSES';
-    }
-
-    function kelasStatus(kat) {
-      if (kat === 'NAIK') return 'status-up';
-      if (kat === 'SELESAI') return 'status-done';
-      return 'status-process';
+      return String(teks || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     }
 
     function angkaRegister(reg) {
@@ -520,49 +268,66 @@
       return m ? Number(m[0]) : -1;
     }
 
+    function getNotaDinasUrl(item) {
+      const register = String(item?.nomorRegister ?? '').trim();
+      const jenis = String(item?.jenisPHD ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+      const supported = /^(?:surat )?(?:keputusan|sk) (?:bupati|sekretaris daerah|sekda)$/.test(jenis);
+      if (!supported || !/^[1-9]\d{0,39}$/.test(register)) return '';
+      const url = new URL('https://public-html-phd.amadcoyz.workers.dev/');
+      url.searchParams.set('register', register);
+      return url.href;
+    }
+
+    function kategoriStatus(statusText) {
+      const s = String(statusText || '').trim().toUpperCase();
+      if (/^NAIK KE ASISTEN\s+(I|II|III)\b/.test(s)) return 'NAIK';
+      if (s === 'SELESAI DITELITI') return 'TELITI';
+      if (s === 'SK SUDAH SELESAI') return 'SELESAI';
+      return 'PROSES';
+    }
+
+    function kelasBadge(kat) {
+      if (kat === 'NAIK') return 'status-naik';
+      if (kat === 'TELITI') return 'status-teliti';
+      if (kat === 'SELESAI') return 'status-selesai';
+      return 'status-proses';
+    }
+
     function setPesan(teks, isError = false) {
       statusPesan.textContent = teks || '';
       statusPesan.classList.toggle('error', Boolean(isError));
     }
 
-    function isiPilihanPeneliti() {
-      DAFTAR_PENELITI_RESMI.forEach(nama => {
-        const opt = document.createElement('option');
-        opt.value = nama;
-        opt.textContent = nama;
-        pilihPeneliti.appendChild(opt);
-      });
-    }
-
     function updateKPI(items) {
-      const total = items.length;
-      let proses = 0, selesai = 0, naik = 0;
-      for (const item of items) {
-        const kat = kategoriStatus(item.info);
-        if (kat === 'NAIK') naik++;
-        else if (kat === 'SELESAI') selesai++;
+      let proses = 0, teliti = 0, naik = 0;
+      items.forEach(item => {
+        const kat = kategoriStatus(item.status);
+        if (kat === 'NAIK' || kat === 'SELESAI') naik++;
+        else if (kat === 'TELITI') teliti++;
         else proses++;
-      }
-      document.getElementById('kpiTotal').textContent = total;
+      });
+      document.getElementById('kpiTotal').textContent = items.length;
       document.getElementById('kpiProses').textContent = proses;
-      document.getElementById('kpiSelesai').textContent = selesai;
+      document.getElementById('kpiSelesai').textContent = teliti;
       document.getElementById('kpiNaik').textContent = naik;
     }
 
     function renderDaftar() {
       const kata = normalisasiNama(cariBerkas.value);
       const tersaring = semuaData.filter(item => {
-        const kat = kategoriStatus(item.info);
-        if (filterAktif !== 'ALL' && kat !== filterAktif) return false;
+        const kat = kategoriStatus(item.status);
+        if (filterAktif !== 'ALL') {
+          if (filterAktif === 'NAIK' && kat !== 'NAIK' && kat !== 'SELESAI') return false;
+          if (filterAktif !== 'NAIK' && kat !== filterAktif) return false;
+        }
         if (!kata) return true;
-        const gabungan = normalisasiNama([
+        return normalisasiNama([
           item.nomorRegister,
           item.asalDinas,
           item.judulProdukHukum,
           item.jenisPHD,
-          item.info
-        ].join(' '));
-        return gabungan.includes(kata);
+          item.status
+        ].join(' ')).includes(kata);
       });
 
       if (!tersaring.length) {
@@ -571,39 +336,34 @@
       }
 
       daftarBerkas.innerHTML = tersaring.map(item => {
-        const kat = kategoriStatus(item.info);
-        const statusText = item.info || 'DALAM PROSES KOREKSI';
-        const showTanggalStatus = (kat === 'SELESAI' || kat === 'NAIK') && item.tanggalBerkasNaik;
-        const labelTanggal = kat === 'SELESAI' ? 'Tanggal Selesai Diteliti' : 'Tanggal Berkas Naik';
-        const reg = item.nomorRegister || '-';
-        const notaHref = item.nomorRegister
-          ? `${PUBLIC_HTML_NOTA_URL}?register=${encodeURIComponent(item.nomorRegister)}`
-          : '';
+        const statusText = String(item.status || 'STATUS BELUM TERSEDIA').trim();
+        const kat = kategoriStatus(statusText);
+        const tglStatus = String(item.tanggalBerkasNaik || '').trim();
+        const showTgl = (kat === 'NAIK' || kat === 'TELITI') && tglStatus;
+        const labelTgl = kat === 'TELITI' ? 'Tanggal Selesai Diteliti' : 'Tanggal Berkas Naik';
+        const reg = String(item.nomorRegister || '').trim();
+        const regValid = !!reg && reg.length <= 40 && !/[\x00-\x1F]/.test(reg);
+        const notaUrl = getNotaDinasUrl(item);
 
         return `
           <article class="item-card">
             <div class="item-head">
               <div class="badges">
-                <span class="reg-badge">REGISTER ${escapeHtml(reg)}</span>
-                <span class="status-badge ${kelasStatus(kat)}">${escapeHtml(statusText)}</span>
+                <span class="register-chip">REGISTER ${escapeHtml(reg || '-')}</span>
+                <span class="status-badge ${kelasBadge(kat)}">${escapeHtml(statusText)}</span>
               </div>
-              <small style="color:var(--muted);font-weight:600">${escapeHtml(item.tanggalInput || '')}</small>
+              <small style="color:var(--muted);font-weight:700">${escapeHtml(item.tanggalRegistrasi || '')}</small>
             </div>
-
-            <h2 class="item-title">${escapeHtml(item.judulProdukHukum || '(Judul belum diisi)')}</h2>
-
+            <h2 class="item-title">${escapeHtml(item.judulProdukHukum || 'Judul belum tersedia')}</h2>
             <div class="meta-grid">
-              <div><strong>Asal Dinas</strong><span>${escapeHtml(item.asalDinas || '-')}</span></div>
-              <div><strong>Jenis PHD</strong><span>${escapeHtml(item.jenisPHD || '-')}</span></div>
-              ${showTanggalStatus
-                ? `<div><strong>${labelTanggal}</strong><span>${escapeHtml(item.tanggalBerkasNaik)}</span></div>`
-                : ''}
+              <div><strong>Asal Dinas</strong><span>${escapeHtml(item.asalDinas || '—')}</span></div>
+              <div><strong>Jenis Produk Hukum</strong><span>${escapeHtml(item.jenisPHD || '—')}</span></div>
+              ${showTgl ? `<div><strong>${labelTgl}</strong><span>${escapeHtml(tglStatus)}</span></div>` : ''}
             </div>
-
-            ${item.nomorRegister ? `
+            ${(notaUrl || regValid) ? `
               <div class="item-actions">
-                <a class="btn btn-primary btn-sm" href="${notaHref}" target="_blank" rel="noopener">Cetak Nota Dinas</a>
-                <button class="btn btn-outline btn-sm" type="button" data-print-map="${escapeHtml(item.nomorRegister)}">Cetak Lembar Depan Map</button>
+                ${notaUrl ? `<a class="button btn-sm" href="${notaUrl}" target="_blank" rel="noopener noreferrer">📄 CETAK NOTA DINAS</a>` : ''}
+                ${regValid ? `<button class="btn-outline btn-sm" type="button" data-print-map="${escapeHtml(reg)}">🖨 CETAK LEMBAR DEPAN MAP</button>` : ''}
               </div>
             ` : ''}
           </article>
@@ -620,36 +380,25 @@
         return;
       }
 
-      try {
-        localStorage.setItem(STORAGE_KEY, nama);
-      } catch (_) {}
-
+      try { localStorage.setItem(STORAGE_KEY, nama); } catch (_) {}
       btnMuat.disabled = true;
       setPesan(`Memuat daftar berkas untuk ${nama}...`);
 
       try {
-        // Cari menggunakan potongan nama utama agar variasi spasi/koma di spreadsheet tetap cocok
         const queryDasar = nama.split(',')[0].trim();
-        const res = await fetch(`/api/search?q=${encodeURIComponent(queryDasar)}`, {
-          headers: { Accept: 'application/json' },
-          cache: 'no-store'
+        const response = await fetch('/api/search?q=' + encodeURIComponent(queryDasar), {
+          cache: 'no-store',
+          headers: { Accept: 'application/json' }
         });
-        const json = await res.json();
-        if (!res.ok || !json || json.success === false) {
-          throw new Error((json && json.message) || 'Gagal memuat data permohonan.');
+        let result;
+        try { result = await response.json(); }
+        catch (_) { throw new Error('Server memberikan respons yang tidak dapat dibaca.'); }
+        if (!response.ok || !result || result.success !== true) {
+          throw new Error(result && result.message ? result.message : 'Gagal memuat data permohonan.');
         }
 
-        const rawList = Array.isArray(json.data)
-          ? json.data
-          : Array.isArray(json.results)
-          ? json.results
-          : Array.isArray(json.items)
-          ? json.items
-          : [];
-
         const targetNorm = normalisasiNama(nama);
-        semuaData = rawList
-          .map(normalisasiItem)
+        semuaData = (Array.isArray(result.data) ? result.data : [])
           .filter(item => normalisasiNama(item.peneliti) === targetNorm)
           .sort((a, b) => angkaRegister(b.nomorRegister) - angkaRegister(a.nomorRegister));
 
@@ -657,52 +406,67 @@
         ringkasanArea.hidden = false;
         renderDaftar();
         setPesan(`Menampilkan ${semuaData.length} berkas untuk ${nama}.`);
-      } catch (err) {
+      } catch (error) {
         ringkasanArea.hidden = true;
-        setPesan(err && err.message ? err.message : 'Terjadi kesalahan saat memuat data.', true);
+        setPesan(error && error.message ? error.message : 'Koneksi gagal. Silakan coba kembali.', true);
       } finally {
         btnMuat.disabled = false;
       }
     }
 
-    async function cetakMap(nomorRegister, tombol) {
-      if (!nomorRegister) return;
-      const teksAsli = tombol.textContent;
-      tombol.disabled = true;
-      tombol.textContent = 'Menyiapkan...';
+    async function cetakMap(nomorRegisterCetak) {
+      if (!nomorRegisterCetak || nomorRegisterCetak.length > 40 || /[\x00-\x1F]/.test(nomorRegisterCetak)) return;
+      const jendelaCetak = window.open('about:blank', '_blank');
+      if (!jendelaCetak) {
+        alert('Popup diblokir. Izinkan popup untuk Portal UMUM PHD, lalu coba kembali.');
+        return;
+      }
       try {
-        const res = await fetch('/api/public/print-map', {
+        jendelaCetak.document.write('<!doctype html><title>Menyiapkan cetak</title><p style="font:16px Arial;padding:24px">Menyiapkan lembar depan map…</p>');
+        jendelaCetak.document.close();
+        const response = await fetch('/api/public/print-map', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nomorRegister })
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ nomorRegister: nomorRegisterCetak })
         });
-        const json = await res.json();
-        if (!res.ok || !json || json.success !== true) {
-          throw new Error((json && json.message) || 'Data lembar depan map tidak tersedia.');
+        let result;
+        try { result = await response.json(); }
+        catch (_) { throw new Error('Respons server tidak dapat dibaca.'); }
+        if (!response.ok || !result || result.success !== true || !result.data) {
+          throw new Error(result && result.message ? result.message : 'Data cetak tidak tersedia.');
         }
-        const dataMap = json.data || json;
-        if (typeof window.cetakLembarDepanMap === 'function') {
-          window.cetakLembarDepanMap(dataMap);
-        } else if (typeof window.openMapPrint === 'function') {
-          window.openMapPrint(dataMap);
+        if (!window.adminPrint || typeof window.adminPrint.preview !== 'function') {
+          throw new Error('Mesin cetak belum berhasil dimuat. Muat ulang halaman.');
+        }
+        const rendered = window.adminPrint.preview(result.data, jendelaCetak);
+        if (!rendered || rendered.success !== true) {
+          throw new Error(rendered && rendered.message ? rendered.message : 'Pratinjau cetak gagal dibuat.');
+        }
+      } catch (error) {
+        if (jendelaCetak && !jendelaCetak.closed) {
+          jendelaCetak.document.open();
+          jendelaCetak.document.write('<!doctype html><meta charset="utf-8"><title>Gagal mencetak</title><p style="font:16px Arial;padding:24px;color:#a00">' +
+            escapeHtml(error && error.message ? error.message : 'Gagal menyiapkan cetak.') + '</p>');
+          jendelaCetak.document.close();
         } else {
-          // Fallback: buka halaman utama agar pengguna tetap dapat mencetak dari detail monitoring
-          window.open(`/?q=${encodeURIComponent(nomorRegister)}`, '_blank', 'noopener');
+          alert(error && error.message ? error.message : 'Gagal menyiapkan cetak.');
         }
-      } catch (err) {
-        alert(err && err.message ? err.message : 'Gagal menyiapkan cetak lembar depan map.');
-      } finally {
-        tombol.disabled = false;
-        tombol.textContent = teksAsli;
       }
     }
+
+    DAFTAR_PENELITI_RESMI.forEach(nama => {
+      const opt = document.createElement('option');
+      opt.value = nama;
+      opt.textContent = nama;
+      pilihPeneliti.appendChild(opt);
+    });
 
     pilihPeneliti.addEventListener('change', () => {
       filterAktif = 'ALL';
       cariBerkas.value = '';
-      document.querySelectorAll('.pill').forEach(p => {
-        p.classList.toggle('active', p.dataset.filter === 'ALL');
-      });
+      document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.filter === 'ALL'));
       muatDataPeneliti();
     });
 
@@ -720,10 +484,9 @@
     daftarBerkas.addEventListener('click', e => {
       const btn = e.target.closest('[data-print-map]');
       if (!btn) return;
-      cetakMap(btn.getAttribute('data-print-map'), btn);
+      cetakMap(btn.getAttribute('data-print-map'));
     });
 
-    isiPilihanPeneliti();
     try {
       const tersimpan = localStorage.getItem(STORAGE_KEY);
       if (tersimpan && DAFTAR_PENELITI_RESMI.includes(tersimpan)) {
