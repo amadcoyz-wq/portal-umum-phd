@@ -122,7 +122,7 @@
     .status-msg { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
     .status-msg.error { color: #b42318; font-weight: 700; }
 
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
     .kpi {
       background: #fff;
       border: 1px solid var(--line);
@@ -172,6 +172,7 @@
 
     @media (max-width: 720px) {
       .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-batal { grid-column: span 2; }
       .picker-row { grid-template-columns: 1fr; }
       .search-box { max-width: none; }
     }
@@ -254,6 +255,7 @@
         <div class="kpi"><div class="kpi-label">Dalam Proses Koreksi</div><div id="kpiProses" class="kpi-value">0</div></div>
         <div class="kpi"><div class="kpi-label">Selesai Diteliti</div><div id="kpiSelesai" class="kpi-value">0</div></div>
         <div class="kpi"><div class="kpi-label">Naik ke Asisten</div><div id="kpiNaik" class="kpi-value">0</div></div>
+        <div class="kpi kpi-batal"><div class="kpi-label">Batal</div><div id="kpiBatal" class="kpi-value" style="color:#a12626">0</div></div>
       </div>
 
       <section class="panel">
@@ -263,6 +265,7 @@
             <button class="pill" type="button" data-filter="PROSES">Dalam Proses</button>
             <button class="pill" type="button" data-filter="TELITI">Selesai Diteliti</button>
             <button class="pill" type="button" data-filter="NAIK">Naik ke Asisten</button>
+            <button class="pill" type="button" data-filter="BATAL">Batal</button>
           </div>
           <div class="search-box">
             <input id="cariBerkas" type="search" placeholder="Cari nomor register, dinas, atau judul...">
@@ -399,17 +402,19 @@
     }
 
     function updateKPI(items) {
-      let proses = 0, teliti = 0, naik = 0;
+      let proses = 0, teliti = 0, naik = 0, batal = 0;
       items.forEach(item => {
         const kat = kategoriStatus(item.status);
         if (kat === 'NAIK' || kat === 'SELESAI') naik++;
         else if (kat === 'TELITI') teliti++;
+        else if (kat === 'BATAL') batal++;
         else proses++;
       });
       document.getElementById('kpiTotal').textContent = items.length;
       document.getElementById('kpiProses').textContent = proses;
       document.getElementById('kpiSelesai').textContent = teliti;
       document.getElementById('kpiNaik').textContent = naik;
+      document.getElementById('kpiBatal').textContent = batal;
     }
 
     function renderDaftar() {
