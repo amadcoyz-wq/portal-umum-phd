@@ -918,6 +918,32 @@
       document.getElementById('formMessage').hidden = true;
       showView('formView');
     }
+
+    // QR PELACAKAN: langsung membuka detail status saat URL memakai ?token=...
+    (async function handleQrTokenParam() {
+      const urlParamsQR = new URLSearchParams(window.location.search);
+      const qrToken = String(urlParamsQR.get('token') || '').trim();
+      if (!qrToken) return;
+      showView('monitorView');
+      const statusBox = document.getElementById('searchResults');
+      if (statusBox) {
+        statusBox.hidden = false;
+        statusBox.innerHTML = '<div class="empty-state">Memuat status permohonan dari QR code...</div>';
+      }
+      try {
+        const res = await callPublicApi('/api/qr?token=' + encodeURIComponent(qrToken));
+        if (res && res.item) {
+          openRequestDetail(res.item);
+        } else {
+          throw new Error('Data permohonan tidak ditemukan.');
+        }
+      } catch (err) {
+        if (statusBox) {
+          statusBox.hidden = false;
+          statusBox.innerHTML = '<div class="empty-state">' + escapeHtml(err && err.message ? err.message : 'Gagal memuat data QR.') + '</div>';
+        }
+      }
+    })();
   </script>
 
   <script>
