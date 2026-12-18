@@ -519,39 +519,13 @@ async function handlePenelitiRequest(request, env, url) {
     const targetNorm = norm(nama);
     if (!targetNorm) return errorResponse("Nama peneliti wajib dipilih.", 400);
 
-    const ambilRows = (res) => {
-      if (!res || typeof res !== "object") return [];
-      if (Array.isArray(res.data)) return res.data;
-      if (Array.isArray(res.rows)) return res.rows;
-      if (Array.isArray(res.permohonan)) return res.permohonan;
-      if (res.data && typeof res.data === "object") {
-        if (Array.isArray(res.data.permohonan)) return res.data.permohonan;
-        if (Array.isArray(res.data.rows)) return res.data.rows;
-        if (Array.isArray(res.data.data)) return res.data.data;
-      }
-      return [];
-    };
-
-    let rows = [];
-    let lastErr = "";
-    for (const arg of [{ jenis: "permohonan" }, { sheet: "PERMOHONAN KOREKSI" }, {}]) {
-      try {
-        const res = await callAdminBackend(env, "ambilDataRegister", arg);
-        const found = ambilRows(res);
-        if (found.length) { rows = found; break; }
-      } catch (e) {
-        lastErr = String(e && e.message ? e.message : e);
-      }
-    }
-
-    if (!rows.length) {
-      return errorResponse(lastErr || "Gagal mengambil daftar berkas peneliti dari spreadsheet.", 502);
-    }
-
-    const mapped = rows.map(r => {
-      if (Array.isArray(r)) {
-        return {
-          nomorRegister: String(r[0] ?? "").trim().replace(/\.0$/, ""),
+    try {
+      const hasil = await callAdminBackend(env, "ambilDataRegister", {});
+      const rows = Array.isArray(hasil && hasil.permohonan) ? hasil.permohonan : [];
+      const mapped = rows
+        .filter(r => Array.isArray(r) && String(r[0] ?? "").trim() !== "" && norm(r[11]).includes(targetNorm))
+        .map(r => ({
+          nomorRegister: String(r[0] ?? "").trim(),
           tanggalRegistrasi: String(r[1] ?? "").trim(),
           asalDinas: String(r[2] ?? "").trim(),
           jenisPHD: String(r[5] ?? "").trim(),
@@ -559,21 +533,11 @@ async function handlePenelitiRequest(request, env, url) {
           status: String(r[10] ?? "").trim(),
           peneliti: String(r[11] ?? "").trim(),
           tanggalBerkasNaik: String(r[12] ?? "").trim()
-        };
-      }
-      return {
-        nomorRegister: String(r.nomorRegister ?? r["NOMOR REGISTER"] ?? "").trim().replace(/\.0$/, ""),
-        tanggalRegistrasi: String(r.tanggalRegistrasi ?? r.tanggalInput ?? r["TANGGAL INPUT"] ?? "").trim(),
-        asalDinas: String(r.asalDinas ?? r["ASAL DINAS"] ?? "").trim(),
-        jenisPHD: String(r.jenisPHD ?? r["JENIS PHD"] ?? "").trim(),
-        judulProdukHukum: String(r.judulProdukHukum ?? r["JUDUL PRODUK HUKUM"] ?? "").trim(),
-        status: String(r.status ?? r.info ?? r.INFO ?? "").trim(),
-        peneliti: String(r.peneliti ?? r.PENELITI ?? "").trim(),
-        tanggalBerkasNaik: String(r.tanggalBerkasNaik ?? r["TANGGAL BERKAS NAIK"] ?? "").trim()
-      };
-    }).filter(item => item.nomorRegister && norm(item.peneliti).includes(targetNorm));
-
-    return jsonResponse({ success: true, data: mapped, total: mapped.length });
+        }));
+      return jsonResponse({ success: true, data: mapped, total: mapped.length });
+    } catch (error) {
+      return errorResponse(error && error.message ? error.message : "Gagal mengambil daftar berkas peneliti.", 502);
+    }
   }
 
   if (url.pathname === "/api/peneliti/session" && request.method === "GET") {
@@ -659,7 +623,7 @@ async function handlePenelitiRequest(request, env, url) {
     const infoBaru = String(payload && payload.info || "").trim().toUpperCase();
     const tanggalBaru = String(payload && payload.tanggalBerkasNaik || "").trim();
 
-    if (!nomorRegister || nomorRegister.length > 40 || /[\x00-\x1F]/.test(nomorRegister)) {
+    if (!/^[1-9]\d*$/.test(nomorRegister)) {
       return errorResponse("Nomor register tidak valid.", 400);
     }
     if (!PENELITI_ALLOWED_INFO.has(infoBaru)) {
@@ -670,100 +634,48 @@ async function handlePenelitiRequest(request, env, url) {
     }
 
     try {
-      const cari = await callAdminBackend(env, "publicCariPermohonan", { query: nomorRegister });
-      const cocok = (Array.isArray(cari.data) ? cari.data : [])
-        .find(item => String(item && item.nomorRegister || "").trim() === nomorRegister);
-      if (!cocok) {
+      const regData = await callAdminBackend(env, "ambilDataRegister", {});
+      const rows = Array.isArray(regData && regData.permohonan) ? regData.permohonan : [];
+      const row = rows.find(r => Array.isArray(r) && String(r[0] ?? "").trim() === nomorRegister);
+      if (!row) {
         return errorResponse("Nomor register tidak ditemukan di spreadsheet.", 404);
       }
 
+      const asalDinas = String(row[2] ?? "").trim();
+      const judulProdukHukum = String(row[6] ?? "");
+      const pemohon = String(row[7] ?? "").trim();
+      const nomorHP = String(row[8] ?? "").trim();
+      const infoLama = String(row[10] ?? "");
+      const peneliti = String(row[11] ?? "");
+      const tanggalLama = String(row[12] ?? "");
+      const kontakPeneliti = String(row[14] ?? "");
+
       const dataUpdate = {
         nomorRegister,
-        judulProdukHukum: String(cocok.judulProdukHukum ?? ""),
-        peneliti: String(cocok.peneliti ?? ""),
-        kontakPeneliti: String(cocok.kontakPeneliti ?? ""),
+        judulProdukHukum,
+        peneliti,
+        kontakPeneliti,
         info: infoBaru,
         tanggalBerkasNaik: tanggalBaru,
         sebelumnya: {
-          judulProdukHukum: String(cocok.judulProdukHukum ?? ""),
-          info: String(cocok.status ?? ""),
-          peneliti: String(cocok.peneliti ?? ""),
-          tanggal: String(cocok.tanggalBerkasNaik ?? ""),
-          kontakPeneliti: String(cocok.kontakPeneliti ?? "")
+          judulProdukHukum,
+          info: infoLama,
+          peneliti,
+          tanggal: tanggalLama,
+          kontakPeneliti
         }
       };
 
       const hasil = await callAdminBackend(env, "editDataRegister", dataUpdate);
-
-      // Ambil nama pemohon & nomor HP (kolom H & I) khusus untuk 1 register ini saja
-      let pemohon = String(cocok.pemohon ?? "").trim();
-      let nomorHP = String(cocok.nomorHP ?? "").trim();
-      let kontakDiag = "";
-      if (!nomorHP) {
-        const regTarget = nomorRegister.replace(/\.0$/, "");
-        const ambilRows = (res) => {
-          if (!res || typeof res !== "object") return [];
-          if (Array.isArray(res.data)) return res.data;
-          if (Array.isArray(res.rows)) return res.rows;
-          if (Array.isArray(res.permohonan)) return res.permohonan;
-          if (res.data && typeof res.data === "object") {
-            if (Array.isArray(res.data.permohonan)) return res.data.permohonan;
-            if (Array.isArray(res.data.rows)) return res.data.rows;
-            if (Array.isArray(res.data.data)) return res.data.data;
-          }
-          return [];
-        };
-
-        const percobaan = [
-          { jenis: "permohonan" },
-          { sheet: "PERMOHONAN KOREKSI" },
-          {}
-        ];
-        for (const arg of percobaan) {
-          if (nomorHP) break;
-          try {
-            const allReg = await callAdminBackend(env, "ambilDataRegister", arg);
-            const rows = ambilRows(allReg);
-            if (!rows.length) {
-              kontakDiag = "keys:" + Object.keys(allReg || {}).join(",");
-              continue;
-            }
-            const foundRow = rows.find(r => {
-              if (Array.isArray(r)) {
-                return String(r[0] ?? "").trim().replace(/\.0$/, "") === regTarget;
-              }
-              if (r && typeof r === "object") {
-                return String(r.nomorRegister ?? r["NOMOR REGISTER"] ?? "").trim().replace(/\.0$/, "") === regTarget;
-              }
-              return false;
-            });
-            if (foundRow) {
-              if (Array.isArray(foundRow)) {
-                if (!pemohon) pemohon = String(foundRow[7] ?? "").trim();
-                if (!nomorHP) nomorHP = String(foundRow[8] ?? "").trim();
-              } else {
-                if (!pemohon) pemohon = String(foundRow.pemohon ?? foundRow.PEMOHON ?? "").trim();
-                if (!nomorHP) nomorHP = String(foundRow.nomorHP ?? foundRow["NOMOR HP"] ?? foundRow.noHP ?? "").trim();
-              }
-              if (!nomorHP) kontakDiag = "row_found_but_hp_empty";
-            } else {
-              kontakDiag = "row_not_found_in_" + rows.length;
-            }
-          } catch (e) {
-            kontakDiag = "err:" + String(e && e.message ? e.message : e).slice(0, 80);
-          }
-        }
-      }
-
       const whatsappUrl = buatWhatsappUrlStatus({
         nomorHP,
         pemohon,
-        asalDinas: String(cocok.asalDinas ?? "").trim(),
+        asalDinas,
         nomorRegister,
-        judulProdukHukum: String(cocok.judulProdukHukum ?? "").trim(),
+        judulProdukHukum: judulProdukHukum.trim(),
         infoBaru,
         tanggalBaru,
-        peneliti: String(cocok.peneliti ?? "").trim()
+        peneliti: peneliti.trim()
       });
 
       return jsonResponse({
@@ -771,8 +683,7 @@ async function handlePenelitiRequest(request, env, url) {
         message: hasil.message || "Status berkas berhasil diperbarui.",
         pemohon,
         nomorHP,
-        whatsappUrl,
-        kontakDiag
+        whatsappUrl
       });
     } catch (error) {
       return errorResponse(error && error.message ? error.message : "Gagal memperbarui status berkas.", 502);
