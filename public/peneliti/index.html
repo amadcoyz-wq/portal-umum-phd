@@ -1,499 +1,627 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Halaman Peneliti | Pelayanan Produk Hukum Daerah</title>
-  <style>
-    :root {
-      --blue: #2459bd;
-      --blue-dark: #183f85;
-      --ink: #1f2d45;
-      --muted: #66758b;
-      --line: #e3eaf3;
-      --bg: #f3f6fb;
-      --process-bg: #dbeafe;
-      --process-text: #1e40af;
-      --teliti-bg: #ede9fe;
-      --teliti-text: #6d28d9;
-      --naik-bg: #f59e0b;
-      --naik-text: #ffffff;
-      --selesai-bg: #dcfce7;
-      --selesai-text: #166534;
+const JSON_HEADERS = {
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store"
+};
+
+const ADMIN_SESSION_COOKIE = "__Host-phd_admin_session";
+const ADMIN_SESSION_SECONDS = 8 * 60 * 60;
+const ADMIN_PIN_PATTERN = /^\d{4}$/;
+const PENELITI_SESSION_COOKIE = "__Host-phd_peneliti_session";
+const PENELITI_ALLOWED_INFO = new Set([
+  "DALAM PROSES KOREKSI",
+  "SELESAI DITELITI",
+  "NAIK KE ASISTEN I",
+  "NAIK KE ASISTEN II",
+  "NAIK KE ASISTEN III"
+]);
+
+function jsonResponse(payload, status = 200, extraHeaders = {}) {
+  const headers = new Headers(JSON_HEADERS);
+  for (const [key, value] of Object.entries(extraHeaders)) headers.set(key, value);
+  return new Response(JSON.stringify(payload), { status, headers });
+}
+
+function errorResponse(message, status = 400, extraHeaders = {}) {
+  return jsonResponse({ success: false, message }, status, extraHeaders);
+}
+
+async function callAdminBackend(env, action, data = {}) {
+  const adminUrl = String(env.ADMIN_WEB_APP_URL || "").trim();
+  const apiKey = String(env.ADMIN_API_KEY || "").trim();
+
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(adminUrl)) {
+    throw new Error("ADMIN_WEB_APP_URL belum diatur dengan URL Web App backend ADMIN yang benar.");
+  }
+  if (!apiKey) {
+    throw new Error("ADMIN_API_KEY belum diatur pada Cloudflare Worker.");
+  }
+
+  const response = await fetch(adminUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, apiKey, data: data || {} }),
+    redirect: "follow",
+    // Reset membuat salinan penuh spreadsheet sebelum menghapus data,
+    // sehingga diberi batas waktu lebih panjang daripada aksi rutin.
+    signal: AbortSignal.timeout(action === "resetDataOperasional" ? 120000 : 30000)
+  });
+
+  const responseText = await response.text();
+  let result;
+  try {
+    result = JSON.parse(responseText);
+  } catch (_) {
+    throw new Error("Backend ADMIN memberikan respons yang tidak dapat dibaca. Periksa URL deployment dan akses Web App ADMIN.");
+  }
+
+  if (!response.ok || !result || result.success !== true) {
+    throw new Error(result && result.message ? result.message : "Permintaan ke backend ADMIN gagal.");
+  }
+  return result;
+}
+
+// Aksi ADMIN yang tersedia pada Code.gs; dua aksi reset memerlukan patch Apps Script yang disertakan.
+const ADMIN_ACTIONS = new Set([
+  "simpanPermohonan",
+  "ambilDataRegister",
+  "editDataRegister",
+  "simpanBooking",
+  "editBooking",
+  "ubahStatusBooking",
+  "infoPenomoranSK",
+  "simpanSKSelesai",
+  "ubahTandaTanganSK",
+  "ubahTanggalPenetapanSK",
+  "ubahJudulProdukHukumSK",
+  "pratinjauResetDataOperasional",
+  "resetDataOperasional"
+]);
+
+function base64UrlEncode(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function base64UrlDecode(value) {
+  const normalized = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function getCookie(request, name) {
+  const header = request.headers.get("Cookie") || "";
+  const prefix = name + "=";
+  for (const part of header.split(";")) {
+    const item = part.trim();
+    if (item.startsWith(prefix)) return item.slice(prefix.length);
+  }
+  return "";
+}
+
+function sameOriginPost(request) {
+  const origin = request.headers.get("Origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).origin === new URL(request.url).origin;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function sessionSigningKey(passwordSecret) {
+  const material = new TextEncoder().encode(passwordSecret + "\u0000PHD_ADMIN_SESSION_V1");
+  return crypto.subtle.importKey(
+    "raw",
+    material,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
+  );
+}
+
+async function createSessionToken(passwordSecret) {
+  const now = Math.floor(Date.now() / 1000);
+  const nonce = new Uint8Array(16);
+  crypto.getRandomValues(nonce);
+  const payload = {
+    sub: "admin",
+    iat: now,
+    exp: now + ADMIN_SESSION_SECONDS,
+    nonce: base64UrlEncode(nonce)
+  };
+  const body = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await sessionSigningKey(passwordSecret);
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body)));
+  return body + "." + base64UrlEncode(signature);
+}
+
+async function verifyAdminSession(request, env) {
+  const passwordSecret = String(env.ADMIN_PASSWORD || "");
+  if (!ADMIN_PIN_PATTERN.test(passwordSecret)) return false;
+
+  const token = getCookie(request, ADMIN_SESSION_COOKIE);
+  if (!token) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+
+  try {
+    const bodyBytes = base64UrlDecode(parts[0]);
+    const payload = JSON.parse(new TextDecoder().decode(bodyBytes));
+    const now = Math.floor(Date.now() / 1000);
+    if (payload.sub !== "admin" || !Number.isFinite(payload.exp) || !Number.isFinite(payload.iat)) return false;
+    if (payload.exp <= now || payload.iat > now + 60) return false;
+    if (payload.exp - payload.iat > ADMIN_SESSION_SECONDS + 5) return false;
+
+    const key = await sessionSigningKey(passwordSecret);
+    return await crypto.subtle.verify(
+      "HMAC",
+      key,
+      base64UrlDecode(parts[1]),
+      new TextEncoder().encode(parts[0])
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+async function passwordMatches(candidate, configured) {
+  const encoder = new TextEncoder();
+  const [candidateHash, configuredHash] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(candidate)),
+    crypto.subtle.digest("SHA-256", encoder.encode(configured))
+  ]);
+  const a = new Uint8Array(candidateHash);
+  const b = new Uint8Array(configuredHash);
+  let difference = 0;
+  for (let i = 0; i < a.length; i++) difference |= a[i] ^ b[i];
+  return difference === 0;
+}
+
+async function handleAdminAuthRequest(request, env, url) {
+  if (url.pathname === "/api/admin/session" && request.method === "GET") {
+    const authenticated = await verifyAdminSession(request, env);
+    return authenticated
+      ? jsonResponse({ success: true, authenticated: true })
+      : errorResponse("Sesi ADMIN tidak aktif. Silakan masuk kembali.", 401);
+  }
+
+  if (url.pathname === "/api/admin/login" && request.method === "POST") {
+    if (!sameOriginPost(request)) return errorResponse("Permintaan login tidak diizinkan.", 403);
+
+    // Fail closed: login tidak diaktifkan jika rate limiter belum terpasang.
+    if (!env.ADMIN_LOGIN_LIMITER || typeof env.ADMIN_LOGIN_LIMITER.limit !== "function") {
+      return errorResponse("Perlindungan percobaan PIN belum aktif. Periksa binding ADMIN_LOGIN_LIMITER di Cloudflare.", 503);
     }
 
-    * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--ink); font-family: Arial, Helvetica, sans-serif; line-height: 1.5; }
+    // Batas 5 percobaan per 60 detik per kombinasi IP dan browser.
+    // Cloudflare Rate Limiting API bersifat approximate dan dihitung per lokasi Cloudflare.
+    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown-ip";
+    const userAgent = request.headers.get("User-Agent") || "unknown-agent";
+    const rateKeyBytes = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(clientIp + "\u0000" + userAgent)
+    );
+    const rateKey = Array.from(new Uint8Array(rateKeyBytes), byte => byte.toString(16).padStart(2, "0")).join("");
 
-    .topbar {
-      position: relative;
-      background: linear-gradient(120deg, var(--blue-dark), var(--blue));
-      color: #fff;
-      padding: 20px 18px;
-      box-shadow: 0 4px 16px rgba(24, 63, 133, 0.2);
+    let rateResult;
+    try {
+      rateResult = await env.ADMIN_LOGIN_LIMITER.limit({ key: rateKey });
+    } catch (_) {
+      return errorResponse("Layanan pembatasan percobaan PIN sedang tidak tersedia. Coba kembali nanti.", 503);
     }
-    .topbar-inner {
-      width: min(1040px, calc(100% - 16px));
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-mark {
-      width: 44px;
-      height: 44px;
-      border: 2px solid rgba(255, 255, 255, .72);
-      border-radius: 12px;
-      display: grid;
-      place-items: center;
-      font-size: 13px;
-      font-weight: 800;
-      letter-spacing: .5px;
-      flex-shrink: 0;
-    }
-    .brand h1 { font-size: clamp(17px, 3vw, 22px); margin: 0; font-weight: 800; letter-spacing: .3px; }
-    .brand p { margin: 2px 0 0; color: #e7efff; font-size: 12px; }
-
-    .btn-home {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      text-decoration: none;
-      padding: 9px 15px;
-      border-radius: 999px;
-      background: #fff;
-      color: var(--blue-dark);
-      font-size: 12px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-    .btn-home:hover { background: #edf3ff; }
-
-    .container { width: min(1040px, calc(100% - 28px)); margin: 24px auto 48px; }
-    .panel {
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 20px;
-      box-shadow: 0 8px 28px rgba(26, 54, 96, .06);
-      margin-bottom: 16px;
+    if (!rateResult || rateResult.success !== true) {
+      return errorResponse("Terlalu banyak percobaan PIN. Silakan tunggu sekitar 1 menit sebelum mencoba kembali.", 429, { "Retry-After": "60" });
     }
 
-    .picker-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
-    label { display: block; font-size: 13px; font-weight: 700; color: #34445d; margin-bottom: 6px; }
-    select, input[type="search"] {
-      width: 100%;
-      border: 1px solid #cfd9e7;
-      border-radius: 9px;
-      padding: 11px 13px;
-      font: inherit;
-      font-size: 14px;
-      color: var(--ink);
-      background: #fff;
-      outline: none;
-    }
-    select:focus, input[type="search"]:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(36, 89, 189, .12); }
-
-    button, .button {
-      border: 0;
-      border-radius: 9px;
-      padding: 11px 15px;
-      background: var(--blue);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      justify-content: center;
-      align-items: center;
-      gap: 6px;
-    }
-    button:hover, .button:hover { background: var(--blue-dark); }
-    button:disabled { opacity: .6; cursor: wait; }
-    .btn-outline { background: #fff; color: var(--blue-dark); border: 1px solid #cfd9e7; }
-    .btn-outline:hover { background: #f3f6fb; }
-    .btn-sm { padding: 8px 12px; font-size: 12px; border-radius: 8px; }
-
-    .hint { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
-    .status-msg { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
-    .status-msg.error { color: #b42318; font-weight: 700; }
-
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .kpi {
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 14px 16px;
-      box-shadow: 0 4px 14px rgba(26, 54, 96, .04);
-    }
-    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
-    .kpi-value { font-size: 26px; font-weight: 800; color: var(--blue-dark); line-height: 1.1; }
-
-    .toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px; }
-    .filter-pills { display: flex; gap: 7px; flex-wrap: wrap; }
-    .pill {
-      border: 1px solid #cfd9e7;
-      background: #fff;
-      color: var(--ink);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 7px 12px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-    .pill:hover { background: #f3f6fb; }
-    .pill.active { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
-    .search-box { flex: 1 1 240px; max-width: 340px; }
-
-    .list { display: grid; gap: 12px; }
-    .item-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: #fff; display: grid; gap: 10px; }
-    .item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .register-chip { display: inline-block; background: #edf3ff; color: var(--blue-dark); font-weight: 800; border-radius: 8px; padding: 5px 10px; font-size: 12px; }
-    .status-badge { display: inline-flex; padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; background: #eaf2ff; color: #174a9b; }
-    .status-proses { background: var(--process-bg); color: var(--process-text); }
-    .status-teliti { background: var(--teliti-bg); color: var(--teliti-text); }
-    .status-naik { background: var(--naik-bg); color: var(--naik-text); }
-    .status-selesai { background: var(--selesai-bg); color: var(--selesai-text); }
-
-    .item-title { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); }
-    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 16px; font-size: 13px; }
-    .meta-grid strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin-bottom: 1px; }
-    .meta-grid span { color: var(--ink); font-weight: 600; }
-
-    .item-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid #edf1f6; }
-    .empty-state { padding: 32px 14px; text-align: center; color: var(--muted); font-size: 14px; }
-    [hidden] { display: none !important; }
-
-    @media (max-width: 720px) {
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .picker-row { grid-template-columns: 1fr; }
-      .search-box { max-width: none; }
-    }
-  </style>
-</head>
-<body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">HST</div>
-        <div>
-          <h1>DAFTAR BERKAS PENELITI</h1>
-          <p>Bagian Hukum Sekretariat Daerah Kabupaten Hulu Sungai Tengah</p>
-        </div>
-      </div>
-      <a class="btn-home" href="/">← Kembali ke Portal</a>
-    </div>
-  </header>
-
-  <main class="container">
-    <section class="panel">
-      <div class="picker-row">
-        <div>
-          <label for="pilihPeneliti">Pilih Nama Peneliti</label>
-          <select id="pilihPeneliti">
-            <option value="">-- Pilih nama peneliti untuk melihat daftar berkas --</option>
-          </select>
-        </div>
-        <button id="btnMuat" type="button">Muat Ulang</button>
-      </div>
-      <p class="hint">Mode baca saja (<em>read-only</em>) tanpa perlu login. Data diambil langsung dari monitoring permohonan.</p>
-      <p id="statusPesan" class="status-msg" role="status"></p>
-    </section>
-
-    <section id="ringkasanArea" hidden>
-      <div class="kpi-grid">
-        <div class="kpi"><div class="kpi-label">Total Berkas</div><div id="kpiTotal" class="kpi-value">0</div></div>
-        <div class="kpi"><div class="kpi-label">Dalam Proses Koreksi</div><div id="kpiProses" class="kpi-value">0</div></div>
-        <div class="kpi"><div class="kpi-label">Selesai Diteliti</div><div id="kpiSelesai" class="kpi-value">0</div></div>
-        <div class="kpi"><div class="kpi-label">Naik ke Asisten</div><div id="kpiNaik" class="kpi-value">0</div></div>
-      </div>
-
-      <section class="panel">
-        <div class="toolbar">
-          <div class="filter-pills" role="tablist" aria-label="Filter status berkas">
-            <button class="pill active" type="button" data-filter="ALL">Semua</button>
-            <button class="pill" type="button" data-filter="PROSES">Dalam Proses</button>
-            <button class="pill" type="button" data-filter="TELITI">Selesai Diteliti</button>
-            <button class="pill" type="button" data-filter="NAIK">Naik ke Asisten</button>
-          </div>
-          <div class="search-box">
-            <input id="cariBerkas" type="search" placeholder="Cari nomor register, dinas, atau judul...">
-          </div>
-        </div>
-
-        <div id="daftarBerkas" class="list"></div>
-      </section>
-    </section>
-  </main>
-
-  <script src="/admin/admin-print.js"></script>
-  <script>
-    const DAFTAR_PENELITI_RESMI = [
-      'HJ. WARNIDAH, SH',
-      'SAHRUJI, SH',
-      'TAHMIDILLAH, SHI',
-      'MUHAMMAD SAUKANI FAHMA, SH',
-      'GUSTI DHITA OKTAVINA SARI, SH',
-      'AYU RAMADHANI, SH',
-      'REZKI EKHWAN, SH',
-      'DEVI SRI DAYANTI, SH'
-    ];
-
-    const STORAGE_KEY = 'phd_peneliti_aktif';
-    const pilihPeneliti = document.getElementById('pilihPeneliti');
-    const btnMuat = document.getElementById('btnMuat');
-    const statusPesan = document.getElementById('statusPesan');
-    const ringkasanArea = document.getElementById('ringkasanArea');
-    const cariBerkas = document.getElementById('cariBerkas');
-    const daftarBerkas = document.getElementById('daftarBerkas');
-
-    let semuaData = [];
-    let filterAktif = 'ALL';
-
-    function normalisasiNama(teks) {
-      return String(teks || '').toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    const configuredPassword = String(env.ADMIN_PASSWORD || "");
+    if (!ADMIN_PIN_PATTERN.test(configuredPassword)) {
+      return errorResponse("PIN ADMIN belum dikonfigurasi dengan benar. Atur Secret ADMIN_PASSWORD tepat 4 digit angka.", 503);
     }
 
-    function escapeHtml(teks) {
-      return String(teks || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let payload;
+    try {
+      const length = Number(request.headers.get("content-length") || 0);
+      if (length > 4096) return errorResponse("Permintaan login terlalu besar.", 413);
+      payload = await request.json();
+    } catch (_) {
+      return errorResponse("Format permintaan PIN tidak valid.", 400);
     }
 
-    function angkaRegister(reg) {
-      const m = String(reg || '').match(/^\d+/);
-      return m ? Number(m[0]) : -1;
+    const pin = String(payload && payload.password || "").trim();
+    const valid = ADMIN_PIN_PATTERN.test(pin) && await passwordMatches(pin, configuredPassword);
+    if (!valid) {
+      await new Promise(resolve => setTimeout(resolve, 350));
+      return errorResponse("PIN ADMIN tidak sesuai. Silakan coba kembali.", 401);
     }
 
-    function getNotaDinasUrl(item) {
-      const register = String(item?.nomorRegister ?? '').trim();
-      const jenis = String(item?.jenisPHD ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
-      const supported = /^(?:surat )?(?:keputusan|sk) (?:bupati|sekretaris daerah|sekda)$/.test(jenis);
-      if (!supported || !/^[1-9]\d{0,39}$/.test(register)) return '';
-      const url = new URL('https://public-html-phd.amadcoyz.workers.dev/');
-      url.searchParams.set('register', register);
-      return url.href;
+    const token = await createSessionToken(configuredPassword);
+    const cookie = `${ADMIN_SESSION_COOKIE}=${token}; Max-Age=${ADMIN_SESSION_SECONDS}; Path=/; HttpOnly; Secure; SameSite=Strict`;
+    return jsonResponse(
+      { success: true, message: "Autentikasi ADMIN berhasil." },
+      200,
+      { "Set-Cookie": cookie }
+    );
+  }
+
+  if (url.pathname === "/api/admin/logout" && request.method === "POST") {
+    if (!sameOriginPost(request)) return errorResponse("Permintaan logout tidak diizinkan.", 403);
+    const cookie = `${ADMIN_SESSION_COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict`;
+    return jsonResponse({ success: true, message: "Anda telah keluar dari ADMIN." }, 200, { "Set-Cookie": cookie });
+  }
+
+  return errorResponse("Endpoint autentikasi ADMIN tidak ditemukan.", 404);
+}
+
+function noStoreAsset(response) {
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "no-store, private");
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", "same-origin");
+  headers.set("X-Frame-Options", "DENY");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
+async function handleAdminApiRequest(request, env, url) {
+  if (!(await verifyAdminSession(request, env))) {
+    return errorResponse("Sesi ADMIN tidak aktif. Silakan masuk kembali melalui tombol ADMIN pada halaman utama.", 401);
+  }
+  if (request.method !== "POST") return errorResponse("Metode permintaan tidak diizinkan.", 405);
+  if (!sameOriginPost(request)) return errorResponse("Permintaan ADMIN tidak diizinkan.", 403);
+
+  const action = url.pathname.slice("/admin/api/".length).trim();
+  if (!ADMIN_ACTIONS.has(action)) return errorResponse("Aksi ADMIN tidak dikenal atau tidak diizinkan.", 404);
+
+  let payload;
+  try {
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > 50000) return errorResponse("Ukuran data ADMIN terlalu besar.", 413);
+    payload = await request.json();
+  } catch (_) {
+    return errorResponse("Format data ADMIN tidak valid.", 400);
+  }
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return errorResponse("Data ADMIN tidak valid.", 400);
+  }
+  const data = payload.data == null ? {} : payload.data;
+  if (typeof data !== "object" || Array.isArray(data)) return errorResponse("Isi data ADMIN tidak valid.", 400);
+
+  try {
+    return jsonResponse(await callAdminBackend(env, action, data));
+  } catch (error) {
+    return errorResponse(error && error.message ? error.message : "Permintaan ADMIN gagal.", 502);
+  }
+}
+
+async function handleAdminRequest(request, env, url) {
+  if (url.pathname.startsWith("/admin/api/")) {
+    return handleAdminApiRequest(request, env, url);
+  }
+
+  // The public Monitoring page reuses this static renderer. Serve only this
+  // non-sensitive JavaScript asset without an ADMIN session; keep the rest
+  // of /admin/* behind the normal session check.
+  if (url.pathname === "/admin/admin-print.js") {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return errorResponse("Metode permintaan tidak diizinkan.", 405);
+    }
+    return noStoreAsset(await env.ASSETS.fetch(request));
+  }
+
+  if (!(await verifyAdminSession(request, env))) {
+    return Response.redirect(new URL("/?admin=required", request.url), 302);
+  }
+
+  if (url.pathname === "/admin") {
+    return Response.redirect(new URL("/admin/", request.url), 302);
+  }
+  if (url.pathname === "/admin/") {
+    const assetUrl = new URL(request.url);
+    assetUrl.pathname = "/admin/index.html";
+    const assetRequest = new Request(assetUrl.toString(), { method: "GET", headers: request.headers });
+    return noStoreAsset(await env.ASSETS.fetch(assetRequest));
+  }
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return errorResponse("Metode permintaan tidak diizinkan.", 405);
+  }
+  return noStoreAsset(await env.ASSETS.fetch(request));
+}
+
+async function handleApiRequest(request, env, url) {
+  if (request.method === "GET" && url.pathname === "/api/health") {
+    return jsonResponse({ success: true, message: "Portal UMUM PHD Cloudflare aktif." });
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/suggestions") {
+    try {
+      return jsonResponse(await callAdminBackend(env, "publicAmbilRekomendasi", {}));
+    } catch (error) {
+      return errorResponse(error.message || "Gagal mengambil rekomendasi permohonan.", 502);
+    }
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/search") {
+    const query = String(url.searchParams.get("q") || "").trim().slice(0, 100);
+    try {
+      return jsonResponse(await callAdminBackend(env, "publicCariPermohonan", { query }));
+    } catch (error) {
+      return errorResponse(error.message || "Pencarian permohonan gagal.", 502);
+    }
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/public/print-map") {
+    if (!sameOriginPost(request)) return errorResponse("Asal permintaan tidak diizinkan.", 403);
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > 2000) return errorResponse("Permintaan cetak terlalu besar.", 413);
+    let payload;
+    try {
+      payload = await request.json();
+    } catch (_) {
+      return errorResponse("Format permintaan cetak tidak valid.", 400);
+    }
+    const nomorRegister = String(payload && payload.nomorRegister || "").trim();
+    if (!nomorRegister || nomorRegister.length > 40 || /[\x00-\x1F]/.test(nomorRegister)) {
+      return errorResponse("Nomor register tidak valid.", 400);
+    }
+    try {
+      return jsonResponse(
+        await callAdminBackend(env, "publicAmbilDataCetakMap", { nomorRegister }),
+        200,
+        { "Cache-Control": "no-store, private", "Pragma": "no-cache" }
+      );
+    } catch (error) {
+      return errorResponse(error.message || "Data lembar depan map tidak tersedia.", 502, { "Cache-Control": "no-store, private" });
+    }
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/submit") {
+    let data;
+    try {
+      const contentLength = Number(request.headers.get("content-length") || 0);
+      if (contentLength > 20000) return errorResponse("Ukuran data permohonan terlalu besar.", 413);
+      data = await request.json();
+    } catch (_) {
+      return errorResponse("Format data permohonan tidak valid.", 400);
     }
 
-    function kategoriStatus(statusText) {
-      const s = String(statusText || '').trim().toUpperCase();
-      if (/^NAIK KE ASISTEN\s+(I|II|III)\b/.test(s)) return 'NAIK';
-      if (s === 'SELESAI DITELITI') return 'TELITI';
-      if (s === 'SK SUDAH SELESAI') return 'SELESAI';
-      return 'PROSES';
+    if (!data || typeof data !== "object" || Array.isArray(data)) return errorResponse("Data permohonan tidak valid.", 400);
+    if (String(data.website || "").trim()) return errorResponse("Permohonan tidak dapat diproses.", 400);
+
+    const payload = {
+      asalDinas: String(data.asalDinas || "").trim().slice(0, 180),
+      tanggalSurat: String(data.tanggalSurat || "").trim().slice(0, 30),
+      nomorSurat: String(data.nomorSurat || "").trim().slice(0, 120),
+      jenisPHD: String(data.jenisPHD || "").trim().slice(0, 120),
+      judulProdukHukum: String(data.judulProdukHukum || "").trim().slice(0, 2000),
+      pemohon: String(data.pemohon || "").trim().slice(0, 180),
+      nomorHP: String(data.nomorHP || "").trim().slice(0, 30)
+    };
+
+    if (!payload.asalDinas || !payload.tanggalSurat || !payload.nomorSurat || !payload.jenisPHD || !payload.judulProdukHukum) {
+      return errorResponse("Lengkapi seluruh kolom wajib sebelum mengirim permohonan.", 400);
     }
-
-    function kelasBadge(kat) {
-      if (kat === 'NAIK') return 'status-naik';
-      if (kat === 'TELITI') return 'status-teliti';
-      if (kat === 'SELESAI') return 'status-selesai';
-      return 'status-proses';
-    }
-
-    function setPesan(teks, isError = false) {
-      statusPesan.textContent = teks || '';
-      statusPesan.classList.toggle('error', Boolean(isError));
-    }
-
-    function updateKPI(items) {
-      let proses = 0, teliti = 0, naik = 0;
-      items.forEach(item => {
-        const kat = kategoriStatus(item.status);
-        if (kat === 'NAIK' || kat === 'SELESAI') naik++;
-        else if (kat === 'TELITI') teliti++;
-        else proses++;
-      });
-      document.getElementById('kpiTotal').textContent = items.length;
-      document.getElementById('kpiProses').textContent = proses;
-      document.getElementById('kpiSelesai').textContent = teliti;
-      document.getElementById('kpiNaik').textContent = naik;
-    }
-
-    function renderDaftar() {
-      const kata = normalisasiNama(cariBerkas.value);
-      const tersaring = semuaData.filter(item => {
-        const kat = kategoriStatus(item.status);
-        if (filterAktif !== 'ALL') {
-          if (filterAktif === 'NAIK' && kat !== 'NAIK' && kat !== 'SELESAI') return false;
-          if (filterAktif !== 'NAIK' && kat !== filterAktif) return false;
-        }
-        if (!kata) return true;
-        return normalisasiNama([
-          item.nomorRegister,
-          item.asalDinas,
-          item.judulProdukHukum,
-          item.jenisPHD,
-          item.status
-        ].join(' ')).includes(kata);
-      });
-
-      if (!tersaring.length) {
-        daftarBerkas.innerHTML = '<div class="empty-state">Tidak ada berkas yang cocok dengan filter saat ini.</div>';
-        return;
-      }
-
-      daftarBerkas.innerHTML = tersaring.map(item => {
-        const statusText = String(item.status || 'STATUS BELUM TERSEDIA').trim();
-        const kat = kategoriStatus(statusText);
-        const tglStatus = String(item.tanggalBerkasNaik || '').trim();
-        const showTgl = (kat === 'NAIK' || kat === 'TELITI') && tglStatus;
-        const labelTgl = kat === 'TELITI' ? 'Tanggal Selesai Diteliti' : 'Tanggal Berkas Naik';
-        const reg = String(item.nomorRegister || '').trim();
-        const regValid = !!reg && reg.length <= 40 && !/[\x00-\x1F]/.test(reg);
-        const notaUrl = getNotaDinasUrl(item);
-
-        return `
-          <article class="item-card">
-            <div class="item-head">
-              <div class="badges">
-                <span class="register-chip">REGISTER ${escapeHtml(reg || '-')}</span>
-                <span class="status-badge ${kelasBadge(kat)}">${escapeHtml(statusText)}</span>
-              </div>
-              <small style="color:var(--muted);font-weight:700">${escapeHtml(item.tanggalRegistrasi || '')}</small>
-            </div>
-            <h2 class="item-title">${escapeHtml(item.judulProdukHukum || 'Judul belum tersedia')}</h2>
-            <div class="meta-grid">
-              <div><strong>Asal Dinas</strong><span>${escapeHtml(item.asalDinas || '—')}</span></div>
-              <div><strong>Jenis Produk Hukum</strong><span>${escapeHtml(item.jenisPHD || '—')}</span></div>
-              ${showTgl ? `<div><strong>${labelTgl}</strong><span>${escapeHtml(tglStatus)}</span></div>` : ''}
-            </div>
-            ${(notaUrl || regValid) ? `
-              <div class="item-actions">
-                ${notaUrl ? `<a class="button btn-sm" href="${notaUrl}" target="_blank" rel="noopener noreferrer">📄 CETAK NOTA DINAS</a>` : ''}
-                ${regValid ? `<button class="btn-outline btn-sm" type="button" data-print-map="${escapeHtml(reg)}">🖨 CETAK LEMBAR DEPAN MAP</button>` : ''}
-              </div>
-            ` : ''}
-          </article>
-        `;
-      }).join('');
-    }
-
-    async function muatDataPeneliti() {
-      const nama = pilihPeneliti.value;
-      if (!nama) {
-        semuaData = [];
-        ringkasanArea.hidden = true;
-        setPesan('');
-        return;
-      }
-
-      try { localStorage.setItem(STORAGE_KEY, nama); } catch (_) {}
-      btnMuat.disabled = true;
-      setPesan(`Memuat daftar berkas untuk ${nama}...`);
-
-      try {
-        const queryDasar = nama.split(',')[0].trim();
-        const response = await fetch('/api/search?q=' + encodeURIComponent(queryDasar), {
-          cache: 'no-store',
-          headers: { Accept: 'application/json' }
-        });
-        let result;
-        try { result = await response.json(); }
-        catch (_) { throw new Error('Server memberikan respons yang tidak dapat dibaca.'); }
-        if (!response.ok || !result || result.success !== true) {
-          throw new Error(result && result.message ? result.message : 'Gagal memuat data permohonan.');
-        }
-
-        const targetNorm = normalisasiNama(nama);
-        semuaData = (Array.isArray(result.data) ? result.data : [])
-          .filter(item => normalisasiNama(item.peneliti) === targetNorm)
-          .sort((a, b) => angkaRegister(b.nomorRegister) - angkaRegister(a.nomorRegister));
-
-        updateKPI(semuaData);
-        ringkasanArea.hidden = false;
-        renderDaftar();
-        setPesan(`Menampilkan ${semuaData.length} berkas untuk ${nama}.`);
-      } catch (error) {
-        ringkasanArea.hidden = true;
-        setPesan(error && error.message ? error.message : 'Koneksi gagal. Silakan coba kembali.', true);
-      } finally {
-        btnMuat.disabled = false;
-      }
-    }
-
-    async function cetakMap(nomorRegisterCetak) {
-      if (!nomorRegisterCetak || nomorRegisterCetak.length > 40 || /[\x00-\x1F]/.test(nomorRegisterCetak)) return;
-      const jendelaCetak = window.open('about:blank', '_blank');
-      if (!jendelaCetak) {
-        alert('Popup diblokir. Izinkan popup untuk Portal UMUM PHD, lalu coba kembali.');
-        return;
-      }
-      try {
-        jendelaCetak.document.write('<!doctype html><title>Menyiapkan cetak</title><p style="font:16px Arial;padding:24px">Menyiapkan lembar depan map…</p>');
-        jendelaCetak.document.close();
-        const response = await fetch('/api/public/print-map', {
-          method: 'POST',
-          credentials: 'same-origin',
-          cache: 'no-store',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ nomorRegister: nomorRegisterCetak })
-        });
-        let result;
-        try { result = await response.json(); }
-        catch (_) { throw new Error('Respons server tidak dapat dibaca.'); }
-        if (!response.ok || !result || result.success !== true || !result.data) {
-          throw new Error(result && result.message ? result.message : 'Data cetak tidak tersedia.');
-        }
-        if (!window.adminPrint || typeof window.adminPrint.preview !== 'function') {
-          throw new Error('Mesin cetak belum berhasil dimuat. Muat ulang halaman.');
-        }
-        const rendered = window.adminPrint.preview(result.data, jendelaCetak);
-        if (!rendered || rendered.success !== true) {
-          throw new Error(rendered && rendered.message ? rendered.message : 'Pratinjau cetak gagal dibuat.');
-        }
-      } catch (error) {
-        if (jendelaCetak && !jendelaCetak.closed) {
-          jendelaCetak.document.open();
-          jendelaCetak.document.write('<!doctype html><meta charset="utf-8"><title>Gagal mencetak</title><p style="font:16px Arial;padding:24px;color:#a00">' +
-            escapeHtml(error && error.message ? error.message : 'Gagal menyiapkan cetak.') + '</p>');
-          jendelaCetak.document.close();
-        } else {
-          alert(error && error.message ? error.message : 'Gagal menyiapkan cetak.');
-        }
-      }
-    }
-
-    DAFTAR_PENELITI_RESMI.forEach(nama => {
-      const opt = document.createElement('option');
-      opt.value = nama;
-      opt.textContent = nama;
-      pilihPeneliti.appendChild(opt);
-    });
-
-    pilihPeneliti.addEventListener('change', () => {
-      filterAktif = 'ALL';
-      cariBerkas.value = '';
-      document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.filter === 'ALL'));
-      muatDataPeneliti();
-    });
-
-    btnMuat.addEventListener('click', muatDataPeneliti);
-    cariBerkas.addEventListener('input', renderDaftar);
-
-    document.querySelectorAll('.pill').forEach(pill => {
-      pill.addEventListener('click', () => {
-        filterAktif = pill.dataset.filter || 'ALL';
-        document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p === pill));
-        renderDaftar();
-      });
-    });
-
-    daftarBerkas.addEventListener('click', e => {
-      const btn = e.target.closest('[data-print-map]');
-      if (!btn) return;
-      cetakMap(btn.getAttribute('data-print-map'));
-    });
 
     try {
-      const tersimpan = localStorage.getItem(STORAGE_KEY);
-      if (tersimpan && DAFTAR_PENELITI_RESMI.includes(tersimpan)) {
-        pilihPeneliti.value = tersimpan;
-        muatDataPeneliti();
+      return jsonResponse(await callAdminBackend(env, "publicSimpanPermohonan", payload));
+    } catch (error) {
+      return errorResponse(error.message || "Terjadi kesalahan saat menyimpan permohonan.", 502);
+    }
+  }
+
+  return errorResponse("Endpoint tidak ditemukan.", 404);
+}
+
+
+async function penelitiSessionSigningKey(passwordSecret) {
+  const material = new TextEncoder().encode(passwordSecret + "\u0000PHD_PENELITI_SESSION_V1");
+  return crypto.subtle.importKey(
+    "raw",
+    material,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
+  );
+}
+
+async function createPenelitiSessionToken(passwordSecret) {
+  const now = Math.floor(Date.now() / 1000);
+  const nonce = new Uint8Array(16);
+  crypto.getRandomValues(nonce);
+  const payload = {
+    sub: "peneliti",
+    iat: now,
+    exp: now + ADMIN_SESSION_SECONDS,
+    nonce: base64UrlEncode(nonce)
+  };
+  const body = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await penelitiSessionSigningKey(passwordSecret);
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body)));
+  return body + "." + base64UrlEncode(signature);
+}
+
+async function verifyPenelitiSession(request, env) {
+  const passwordSecret = String(env.PENELITI_PIN || "").trim();
+  if (!ADMIN_PIN_PATTERN.test(passwordSecret)) return false;
+
+  const token = getCookie(request, PENELITI_SESSION_COOKIE);
+  if (!token) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+
+  try {
+    const bodyBytes = base64UrlDecode(parts[0]);
+    const payload = JSON.parse(new TextDecoder().decode(bodyBytes));
+    const now = Math.floor(Date.now() / 1000);
+    if (payload.sub !== "peneliti" || !Number.isFinite(payload.exp) || !Number.isFinite(payload.iat)) return false;
+    if (payload.exp <= now || payload.iat > now + 60) return false;
+    if (payload.exp - payload.iat > ADMIN_SESSION_SECONDS + 5) return false;
+
+    const key = await penelitiSessionSigningKey(passwordSecret);
+    return await crypto.subtle.verify(
+      "HMAC",
+      key,
+      base64UrlDecode(parts[1]),
+      new TextEncoder().encode(parts[0])
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+async function handlePenelitiRequest(request, env, url) {
+  if (url.pathname === "/api/peneliti/session" && request.method === "GET") {
+    const authenticated = (await verifyPenelitiSession(request, env)) || (await verifyAdminSession(request, env));
+    return jsonResponse({ success: true, authenticated });
+  }
+
+  if (url.pathname === "/api/peneliti/login" && request.method === "POST") {
+    if (!sameOriginPost(request)) return errorResponse("Permintaan login tidak diizinkan.", 403);
+    if (!env.ADMIN_LOGIN_LIMITER || typeof env.ADMIN_LOGIN_LIMITER.limit !== "function") {
+      return errorResponse("Perlindungan percobaan PIN belum aktif. Periksa binding ADMIN_LOGIN_LIMITER di Cloudflare.", 503);
+    }
+
+    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown-ip";
+    const userAgent = request.headers.get("User-Agent") || "unknown-agent";
+    const rateKeyBytes = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode("peneliti\u0000" + clientIp + "\u0000" + userAgent)
+    );
+    const rateKey = Array.from(new Uint8Array(rateKeyBytes), byte => byte.toString(16).padStart(2, "0")).join("");
+    let rateResult;
+    try {
+      rateResult = await env.ADMIN_LOGIN_LIMITER.limit({ key: rateKey });
+    } catch (_) {
+      return errorResponse("Layanan pembatasan percobaan PIN sedang tidak tersedia.", 503);
+    }
+    if (!rateResult || rateResult.success !== true) {
+      return errorResponse("Terlalu banyak percobaan PIN. Silakan tunggu sekitar 1 menit.", 429, { "Retry-After": "60" });
+    }
+
+    const configuredPin = String(env.PENELITI_PIN || "").trim();
+    if (!ADMIN_PIN_PATTERN.test(configuredPin)) {
+      return errorResponse("PENELITI_PIN belum diatur di Cloudflare Worker (4 digit angka).", 503);
+    }
+
+    let payload;
+    try {
+      const length = Number(request.headers.get("content-length") || 0);
+      if (length > 4096) return errorResponse("Permintaan login terlalu besar.", 413);
+      payload = await request.json();
+    } catch (_) {
+      return errorResponse("Format permintaan PIN tidak valid.", 400);
+    }
+
+    const pin = String(payload && payload.password || "").trim();
+    const valid = ADMIN_PIN_PATTERN.test(pin) && await passwordMatches(pin, configuredPin);
+    if (!valid) {
+      await new Promise(resolve => setTimeout(resolve, 350));
+      return errorResponse("PIN Peneliti tidak sesuai. Silakan coba kembali.", 401);
+    }
+
+    const token = await createPenelitiSessionToken(configuredPin);
+    const cookie = `${PENELITI_SESSION_COOKIE}=${token}; Max-Age=${ADMIN_SESSION_SECONDS}; Path=/; HttpOnly; Secure; SameSite=Strict`;
+    return jsonResponse(
+      { success: true, message: "Autentikasi Peneliti berhasil." },
+      200,
+      { "Set-Cookie": cookie }
+    );
+  }
+
+  if (url.pathname === "/api/peneliti/logout" && request.method === "POST") {
+    if (!sameOriginPost(request)) return errorResponse("Permintaan logout tidak diizinkan.", 403);
+    const cookie = `${PENELITI_SESSION_COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict`;
+    return jsonResponse({ success: true, message: "Sesi Peneliti berakhir." }, 200, { "Set-Cookie": cookie });
+  }
+
+  if (url.pathname === "/api/peneliti/update-status" && request.method === "POST") {
+    if (!((await verifyPenelitiSession(request, env)) || (await verifyAdminSession(request, env)))) {
+      return errorResponse("Silakan masukkan PIN Peneliti terlebih dahulu untuk mengubah status.", 401);
+    }
+    if (!sameOriginPost(request)) return errorResponse("Permintaan tidak diizinkan.", 403);
+
+    let payload;
+    try {
+      const length = Number(request.headers.get("content-length") || 0);
+      if (length > 8192) return errorResponse("Ukuran data terlalu besar.", 413);
+      payload = await request.json();
+    } catch (_) {
+      return errorResponse("Format data tidak valid.", 400);
+    }
+
+    const nomorRegister = String(payload && payload.nomorRegister || "").trim();
+    const infoBaru = String(payload && payload.info || "").trim().toUpperCase();
+    const tanggalBaru = String(payload && payload.tanggalBerkasNaik || "").trim();
+
+    if (!nomorRegister || nomorRegister.length > 40 || /[\x00-\x1F]/.test(nomorRegister)) {
+      return errorResponse("Nomor register tidak valid.", 400);
+    }
+    if (!PENELITI_ALLOWED_INFO.has(infoBaru)) {
+      return errorResponse("Status berkas tidak diizinkan.", 400);
+    }
+    if (tanggalBaru && !/^\d{4}-\d{2}-\d{2}$/.test(tanggalBaru)) {
+      return errorResponse("Format tanggal harus YYYY-MM-DD.", 400);
+    }
+
+    try {
+      const cari = await callAdminBackend(env, "publicCariPermohonan", { query: nomorRegister });
+      const cocok = (Array.isArray(cari.data) ? cari.data : [])
+        .find(item => String(item && item.nomorRegister || "").trim() === nomorRegister);
+      if (!cocok) {
+        return errorResponse("Nomor register tidak ditemukan di spreadsheet.", 404);
       }
-    } catch (_) {}
-  </script>
-</body>
-</html>
+
+      const dataUpdate = {
+        nomorRegister,
+        judulProdukHukum: String(cocok.judulProdukHukum ?? ""),
+        peneliti: String(cocok.peneliti ?? ""),
+        kontakPeneliti: String(cocok.kontakPeneliti ?? ""),
+        info: infoBaru,
+        tanggalBerkasNaik: tanggalBaru,
+        sebelumnya: {
+          judulProdukHukum: String(cocok.judulProdukHukum ?? ""),
+          info: String(cocok.status ?? ""),
+          peneliti: String(cocok.peneliti ?? ""),
+          tanggal: String(cocok.tanggalBerkasNaik ?? ""),
+          kontakPeneliti: String(cocok.kontakPeneliti ?? "")
+        }
+      };
+
+      const hasil = await callAdminBackend(env, "editDataRegister", dataUpdate);
+      return jsonResponse({
+        success: true,
+        message: hasil.message || "Status berkas berhasil diperbarui."
+      });
+    } catch (error) {
+      return errorResponse(error && error.message ? error.message : "Gagal memperbarui status berkas.", 502);
+    }
+  }
+
+  return errorResponse("Endpoint Peneliti tidak ditemukan.", 404);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (url.pathname.startsWith("/api/admin/")) {
+      return handleAdminAuthRequest(request, env, url);
+    }
+    if (url.pathname.startsWith("/api/peneliti/")) {
+      return handlePenelitiRequest(request, env, url);
+    }
+    if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) {
+      return handleAdminRequest(request, env, url);
+    }
+    if (url.pathname.startsWith("/api/")) {
+      return handleApiRequest(request, env, url);
+    }
+    return env.ASSETS.fetch(request);
+  }
+};
