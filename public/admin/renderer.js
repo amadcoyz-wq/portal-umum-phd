@@ -1918,6 +1918,107 @@ const pesanEdit = document.getElementById('pesanEdit');
 const simpanEdit = document.getElementById('simpanEdit');
 const batalEdit = document.getElementById('batalEdit');
 let dataEditAwal = null;
+let asalDinasEditAktif = '';
+
+function normalizeSkpdText(value) {
+  return String(value || '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const ASISTEN_RULES = [
+  {
+    asisten: 'ASISTEN I',
+    patterns: [
+      /\bBAGIAN TATA PEMERINTAHAN\b/,
+      /\bBAGIAN PEMERINTAHAN\b/,
+      /\bBAGIAN HUKUM\b/,
+      /\bBAGIAN KESEJAHTERAAN RAKYAT\b/,
+      /\bBAGIAN KESRA\b/,
+      /\bDINAS KEPENDUDUKAN DAN PENCATATAN SIPIL\b/,
+      /\bDISDUKCAPIL\b/,
+      /\bDINAS PEMBERDAYAAN MASYARAKAT DAN DESA\b/,
+      /\bDPMD\b/,
+      /\bDINAS PENDIDIKAN\b/,
+      /\bDINAS KESEHATAN\b/,
+      /\bRSUD\b/,
+      /\bDAMANHURI\b/,
+      /\bDINAS SOSIAL\b/,
+      /\bSATUAN POLISI PAMONG PRAJA\b/,
+      /\bSATPOL PP\b/,
+      /\bBADAN KESATUAN BANGSA DAN POLITIK\b/,
+      /\bKESBANGPOL\b/,
+      /\bBADAN PENANGGULANGAN BENCANA DAERAH\b/,
+      /\bBPBD\b/,
+      /\bKECAMATAN\b/,
+      /\bKELURAHAN\b/,
+    ],
+  },
+  {
+    asisten: 'ASISTEN II',
+    patterns: [
+      /\bBAGIAN PEREKONOMIAN\b/,
+      /\bBAGIAN ADMINISTRASI PEMBANGUNAN\b/,
+      /\bBAGIAN PENGADAAN BARANG DAN JASA\b/,
+      /\bPBJ\b/,
+      /\bBADAN PERENCANAAN PEMBANGUNAN\b/,
+      /\bBAPPERIDA\b/,
+      /\bBAPPEDA\b/,
+      /\bDINAS PEKERJAAN UMUM DAN PENATAAN RUANG\b/,
+      /\bDPUPR\b/,
+      /\bDINAS PERUMAHAN RAKYAT\b/,
+      /\bPERKIM\b/,
+      /\bDINAS PERHUBUNGAN\b/,
+      /\bDISHUB\b/,
+      /\bDINAS LINGKUNGAN HIDUP\b/,
+      /\bDINAS PERTANIAN\b/,
+      /\bDINAS KETAHANAN PANGAN DAN PERIKANAN\b/,
+      /\bDINAS PERDAGANGAN\b/,
+      /\bDINAS PENANAMAN MODAL\b/,
+      /\bDPMPTSP\b/,
+      /\bDINAS TENAGA KERJA\b/,
+      /\bDINAS PERINDUSTRIAN TENAGA KERJA\b/,
+      /\bDINAS KEPEMUDAAN OLAHRAGA\b/,
+      /\bDINAS PEMUDA OLAHRAGA\b/,
+      /\bDISPORA\b/,
+    ],
+  },
+  {
+    asisten: 'ASISTEN III',
+    patterns: [
+      /\bBAGIAN UMUM\b/,
+      /\bBAGIAN ORGANISASI\b/,
+      /\bBAGIAN PROTOKOL DAN KOMUNIKASI PIMPINAN\b/,
+      /\bPROKOPIM\b/,
+      /\bBAGIAN PERENCANAAN DAN KEUANGAN\b/,
+      /\bBADAN KEPEGAWAIAN DAN PENGEMBANGAN SUMBER DAYA MANUSIA\b/,
+      /\bBKPSDMD\b/,
+      /\bBADAN PENGELOLA KEUANGAN DAN ASET DAERAH\b/,
+      /\bBPKAD\b/,
+      /\bBADAN PENGELOLA PAJAK DAN RETRIBUSI DAERAH\b/,
+      /\bBPPRD\b/,
+      /\bPENGELOLAAN KEUANGAN DAN PENDAPATAN DAERAH\b/,
+      /\bBPKPD\b/,
+      /\bDINAS KOMUNIKASI\b/,
+      /\bDISKOMINFO\b/,
+      /\bDINAS PERPUSTAKAAN DAN KEARSIPAN\b/,
+      /\bDISPERSIP\b/,
+    ],
+  },
+];
+
+function asistenDariAsalDinas(asalDinas) {
+  const norm = normalizeSkpdText(asalDinas);
+  if (!norm) return '';
+  for (const rule of ASISTEN_RULES) {
+    if (rule.patterns.some((re) => re.test(norm))) {
+      return rule.asisten;
+    }
+  }
+  return '';
+}
 
 function isiDaftarPeneliti() {
 
@@ -1948,6 +2049,9 @@ function aturTujuanEdit() {
   const naik = statusEdit.value === 'NAIK KE';
   document.getElementById('bagianTujuan').hidden = !naik;
   tujuanEdit.required = naik;
+  if (naik && !tujuanEdit.value) {
+    tujuanEdit.value = asistenDariAsalDinas(asalDinasEditAktif);
+  }
 }
 
 function tanggalUntukInput(tanggal) {
@@ -1976,6 +2080,7 @@ function bukaEditRegister(baris) {
   pesanEdit.textContent = '';
   dataEditAwal = {judulProdukHukum:String(baris[6] ?? ''), info:String(baris[10] ?? ''), peneliti:String(baris[11] ?? ''),
     tanggal:String(baris[12] ?? ''), kontakPeneliti:String(baris[14] ?? '')};
+asalDinasEditAktif = String(baris[2] ?? '');
   document.getElementById('editRegister').value = baris[0];
   document.getElementById('editJudul').value = dataEditAwal.judulProdukHukum;
   document.getElementById('editKontakPeneliti').value = dataEditAwal.kontakPeneliti;
