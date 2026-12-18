@@ -475,6 +475,43 @@ async function verifyPenelitiSession(request, env) {
   }
 }
 
+
+function formatNomorWaIndonesia(raw) {
+  let digits = String(raw || "").replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("0")) digits = "62" + digits.slice(1);
+  else if (digits.startsWith("8")) digits = "62" + digits;
+  return (digits.length >= 9 && digits.length <= 15) ? digits : "";
+}
+
+function formatTanggalIndonesia(isoDate) {
+  const m = String(isoDate || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(isoDate || "").trim();
+}
+
+function buatWhatsappUrlStatus({ nomorHP, pemohon, asalDinas, nomorRegister, judulProdukHukum, infoBaru, tanggalBaru, peneliti }) {
+  const wa = formatNomorWaIndonesia(nomorHP);
+  if (!wa) return "";
+
+  const sapaan = pemohon ? `Yth. Bapak/Ibu ${pemohon}` : "Yth. Bapak/Ibu";
+  const instansi = asalDinas ? ` (${asalDinas})` : "";
+  const barisTanggal = tanggalBaru ? `\n- Tanggal: ${formatTanggalIndonesia(tanggalBaru)}` : "";
+  const barisPeneliti = peneliti ? `\n- Peneliti: ${peneliti}` : "";
+
+  const pesan =
+    `${sapaan}${instansi},\n\n` +
+    `Pemberitahuan perkembangan permohonan Produk Hukum Daerah:\n` +
+    `- Nomor Register: ${nomorRegister}\n` +
+    `- Judul: ${judulProdukHukum || "-"}\n` +
+    `- Status Terbaru: ${infoBaru}` +
+    barisTanggal +
+    barisPeneliti +
+    `\n\nCek detail status: https://portal-umum-phd.amadcoyz.workers.dev/\nTerima kasih.`;
+
+  return `https://wa.me/${wa}?text=${encodeURIComponent(pesan)}`;
+}
+
 async function handlePenelitiRequest(request, env, url) {
   if (url.pathname === "/api/peneliti/session" && request.method === "GET") {
     const authenticated = (await verifyPenelitiSession(request, env)) || (await verifyAdminSession(request, env));
@@ -594,9 +631,45 @@ async function handlePenelitiRequest(request, env, url) {
       };
 
       const hasil = await callAdminBackend(env, "editDataRegister", dataUpdate);
+
+      // Ambil nama pemohon & nomor HP (kolom H & I) khusus untuk 1 register ini saja
+      let pemohon = String(cocok.pemohon ?? "").trim();
+      let nomorHP = String(cocok.nomorHP ?? "").trim();
+      if (!nomorHP) {
+        try {
+          const allReg = await callAdminBackend(env, "ambilDataRegister", { jenis: "permohonan" });
+          const rows = Array.isArray(allReg.data)
+            ? allReg.data
+            : (Array.isArray(allReg.rows) ? allReg.rows : []);
+          const foundRow = rows.find(r =>
+            Array.isArray(r) && String(r[0] ?? "").trim() === nomorRegister
+          );
+          if (foundRow) {
+            if (!pemohon) pemohon = String(foundRow[7] ?? "").trim();
+            if (!nomorHP) nomorHP = String(foundRow[8] ?? "").trim();
+          }
+        } catch (_) {
+          // Status tetap tersimpan walau pengambilan kontak pemohon gagal
+        }
+      }
+
+      const whatsappUrl = buatWhatsappUrlStatus({
+        nomorHP,
+        pemohon,
+        asalDinas: String(cocok.asalDinas ?? "").trim(),
+        nomorRegister,
+        judulProdukHukum: String(cocok.judulProdukHukum ?? "").trim(),
+        infoBaru,
+        tanggalBaru,
+        peneliti: String(cocok.peneliti ?? "").trim()
+      });
+
       return jsonResponse({
         success: true,
-        message: hasil.message || "Status berkas berhasil diperbarui."
+        message: hasil.message || "Status berkas berhasil diperbarui.",
+        pemohon,
+        nomorHP,
+        whatsappUrl
       });
     } catch (error) {
       return errorResponse(error && error.message ? error.message : "Gagal memperbarui status berkas.", 502);
