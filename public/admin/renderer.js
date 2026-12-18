@@ -380,14 +380,18 @@ function renderPermohonanBelumAdaPeneliti(data) {
   }
 
   belumAdaPeneliti.forEach(baris => {
+    const register = String(baris[0] ?? '').trim();
     const item = document.createElement('div');
-    item.className = 'unassigned-researcher-item';
+    item.className = 'unassigned-researcher-item-row';
     item.setAttribute('role', 'listitem');
+
+    const topRow = document.createElement('div');
+    topRow.className = 'unassigned-researcher-item-top';
 
     const nomor = document.createElement('span');
     nomor.className = 'unassigned-researcher-number';
-    nomor.textContent = String(baris[0] ?? '').trim();
-    item.appendChild(nomor);
+    nomor.textContent = register;
+    topRow.appendChild(nomor);
 
     const judul = String(baris[6] ?? '').trim().replace(/\s+/g, ' ');
     if (judul) {
@@ -395,8 +399,107 @@ function renderPermohonanBelumAdaPeneliti(data) {
       teksJudul.className = 'unassigned-researcher-title-text';
       teksJudul.dataset.fullTitle = '— ' + judul;
       teksJudul.textContent = teksJudul.dataset.fullTitle;
-      item.appendChild(teksJudul);
+      topRow.appendChild(teksJudul);
     }
+    item.appendChild(topRow);
+
+    const controls = document.createElement('div');
+    controls.className = 'unassigned-researcher-controls';
+
+    const selectPeneliti = document.createElement('select');
+    selectPeneliti.className = 'unassigned-researcher-select';
+    selectPeneliti.setAttribute('aria-label', 'Pilih peneliti untuk register ' + register);
+
+    const opsiKosong = document.createElement('option');
+    opsiKosong.value = '';
+    opsiKosong.textContent = 'Pilih Nama Peneliti';
+    selectPeneliti.appendChild(opsiKosong);
+
+    DAFTAR_PENELITI_RESMI.forEach(nama => {
+      const opt = document.createElement('option');
+      opt.value = nama;
+      opt.textContent = nama;
+      selectPeneliti.appendChild(opt);
+    });
+
+    const btnSimpanPeneliti = document.createElement('button');
+    btnSimpanPeneliti.type = 'button';
+    btnSimpanPeneliti.className = 'unassigned-researcher-save';
+    btnSimpanPeneliti.textContent = 'SIMPAN';
+    btnSimpanPeneliti.disabled = true;
+
+    const feedback = document.createElement('div');
+    feedback.className = 'unassigned-researcher-feedback';
+    feedback.hidden = true;
+
+    selectPeneliti.addEventListener('change', () => {
+      btnSimpanPeneliti.disabled = !selectPeneliti.value;
+      feedback.hidden = true;
+      feedback.textContent = '';
+    });
+
+    btnSimpanPeneliti.addEventListener('click', async () => {
+      const penelitiDipilih = selectPeneliti.value.trim();
+      if (!penelitiDipilih) return;
+
+      const tanggalInput = tanggalUntukInput(baris[12]);
+      if (tanggalInput === null) {
+        feedback.textContent = 'Format tanggal kolom M tidak valid. Gunakan tombol EDIT.';
+        feedback.hidden = false;
+        return;
+      }
+
+      if (!window.api || typeof window.api.editDataRegister !== 'function') {
+        feedback.textContent = 'Koneksi penyimpanan belum tersedia.';
+        feedback.hidden = false;
+        return;
+      }
+
+      const infoAsli = String(baris[10] ?? '');
+      const payload = {
+        nomorRegister: register,
+        judulProdukHukum: String(baris[6] ?? ''),
+        peneliti: penelitiDipilih,
+        kontakPeneliti: KONTAK_WA_PENELITI[penelitiDipilih] || String(baris[14] ?? ''),
+        info: infoAsli,
+        tanggalBerkasNaik: tanggalInput,
+        sebelumnya: {
+          judulProdukHukum: String(baris[6] ?? ''),
+          info: infoAsli,
+          peneliti: String(baris[11] ?? ''),
+          tanggal: String(baris[12] ?? ''),
+          kontakPeneliti: String(baris[14] ?? '')
+        }
+      };
+
+      selectPeneliti.disabled = true;
+      btnSimpanPeneliti.disabled = true;
+      btnSimpanPeneliti.textContent = '...';
+      feedback.hidden = true;
+
+      try {
+        const res = await window.api.editDataRegister(payload);
+        if (!res || !res.success) {
+          throw new Error(res?.message || 'Gagal menyimpan peneliti.');
+        }
+        await tampilkanRegister('permohonan');
+        const statusEl = document.getElementById('statusRegister');
+        if (statusEl) {
+          statusEl.textContent = 'Peneliti register ' + register + ' berhasil disimpan (' + penelitiDipilih + '). ' + statusEl.textContent;
+        }
+      } catch (err) {
+        selectPeneliti.disabled = false;
+        btnSimpanPeneliti.disabled = false;
+        btnSimpanPeneliti.textContent = 'SIMPAN';
+        feedback.textContent = err.message || 'Gagal menyimpan.';
+        feedback.hidden = false;
+      }
+    });
+
+    controls.appendChild(selectPeneliti);
+    controls.appendChild(btnSimpanPeneliti);
+    item.appendChild(controls);
+    item.appendChild(feedback);
 
     daftar.appendChild(item);
   });
