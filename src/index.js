@@ -6,6 +6,14 @@ const JSON_HEADERS = {
 const ADMIN_SESSION_COOKIE = "__Host-phd_admin_session";
 const ADMIN_SESSION_SECONDS = 8 * 60 * 60;
 const ADMIN_PIN_PATTERN = /^\d{4}$/;
+const PENELITI_SESSION_COOKIE = "__Host-phd_peneliti_session";
+const PENELITI_ALLOWED_INFO = new Set([
+  "DALAM PROSES KOREKSI",
+  "SELESAI DITELITI",
+  "NAIK KE ASISTEN I",
+  "NAIK KE ASISTEN II",
+  "NAIK KE ASISTEN III"
+]);
 
 function jsonResponse(payload, status = 200, extraHeaders = {}) {
   const headers = new Headers(JSON_HEADERS);
@@ -410,12 +418,203 @@ async function handleApiRequest(request, env, url) {
   return errorResponse("Endpoint tidak ditemukan.", 404);
 }
 
+
+async function penelitiSessionSigningKey(passwordSecret) {
+  const material = new TextEncoder().encode(passwordSecret + "\u0000PHD_PENELITI_SESSION_V1");
+  return crypto.subtle.importKey(
+    "raw",
+    material,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
+  );
+}
+
+async function createPenelitiSessionToken(passwordSecret) {
+  const now = Math.floor(Date.now() / 1000);
+  const nonce = new Uint8Array(16);
+  crypto.getRandomValues(nonce);
+  const payload = {
+    sub: "peneliti",
+    iat: now,
+    exp: now + ADMIN_SESSION_SECONDS,
+    nonce: base64UrlEncode(nonce)
+  };
+  const body = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await penelitiSessionSigningKey(passwordSecret);
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body)));
+  return body + "." + base64UrlEncode(signature);
+}
+
+async function verifyPenelitiSession(request, env) {
+  const passwordSecret = String(env.PENELITI_PIN || "").trim();
+  if (!ADMIN_PIN_PATTERN.test(passwordSecret)) return false;
+
+  const token = getCookie(request, PENELITI_SESSION_COOKIE);
+  if (!token) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+
+  try {
+    const bodyBytes = base64UrlDecode(parts[0]);
+    const payload = JSON.parse(new TextDecoder().decode(bodyBytes));
+    const now = Math.floor(Date.now() / 1000);
+    if (payload.sub !== "peneliti" || !Number.isFinite(payload.exp) || !Number.isFinite(payload.iat)) return false;
+    if (payload.exp <= now || payload.iat > now + 60) return false;
+    if (payload.exp - payload.iat > ADMIN_SESSION_SECONDS + 5) return false;
+
+    const key = await penelitiSessionSigningKey(passwordSecret);
+    return await crypto.subtle.verify(
+      "HMAC",
+      key,
+      base64UrlDecode(parts[1]),
+      new TextEncoder().encode(parts[0])
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+async function handlePenelitiRequest(request, env, url) {
+  if (url.pathname === "/api/peneliti/session" && request.method === "GET") {
+    const authenticated = (await verifyPenelitiSession(request, env)) || (await verifyAdminSession(request, env));
+    return jsonResponse({ success: true, authenticated });
+  }
+
+  if (url.pathname === "/api/peneliti/login" && request.method === "POST") {
+    if (!sameOriginPost(request)) return errorResponse("Permintaan login tidak diizinkan.", 403);
+    if (!env.ADMIN_LOGIN_LIMITER || typeof env.ADMIN_LOGIN_LIMITER.limit !== "function") {
+      return errorResponse("Perlindungan percobaan PIN belum aktif. Periksa binding ADMIN_LOGIN_LIMITER di Cloudflare.", 503);
+    }
+
+    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown-ip";
+    const userAgent = request.headers.get("User-Agent") || "unknown-agent";
+    const rateKeyBytes = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode("peneliti\u0000" + clientIp + "\u0000" + userAgent)
+    );
+    const rateKey = Array.from(new Uint8Array(rateKeyBytes), byte => byte.toString(16).padStart(2, "0")).join("");
+    let rateResult;
+    try {
+      rateResult = await env.ADMIN_LOGIN_LIMITER.limit({ key: rateKey });
+    } catch (_) {
+      return errorResponse("Layanan pembatasan percobaan PIN sedang tidak tersedia.", 503);
+    }
+    if (!rateResult || rateResult.success !== true) {
+      return errorResponse("Terlalu banyak percobaan PIN. Silakan tunggu sekitar 1 menit.", 429, { "Retry-After": "60" });
+    }
+
+    const configuredPin = String(env.PENELITI_PIN || "").trim();
+    if (!ADMIN_PIN_PATTERN.test(configuredPin)) {
+      return errorResponse("PENELITI_PIN belum diatur di Cloudflare Worker (4 digit angka).", 503);
+    }
+
+    let payload;
+    try {
+      const length = Number(request.headers.get("content-length") || 0);
+      if (length > 4096) return errorResponse("Permintaan login terlalu besar.", 413);
+      payload = await request.json();
+    } catch (_) {
+      return errorResponse("Format permintaan PIN tidak valid.", 400);
+    }
+
+    const pin = String(payload && payload.password || "").trim();
+    const valid = ADMIN_PIN_PATTERN.test(pin) && await passwordMatches(pin, configuredPin);
+    if (!valid) {
+      await new Promise(resolve => setTimeout(resolve, 350));
+      return errorResponse("PIN Peneliti tidak sesuai. Silakan coba kembali.", 401);
+    }
+
+    const token = await createPenelitiSessionToken(configuredPin);
+    const cookie = `${PENELITI_SESSION_COOKIE}=${token}; Max-Age=${ADMIN_SESSION_SECONDS}; Path=/; HttpOnly; Secure; SameSite=Strict`;
+    return jsonResponse(
+      { success: true, message: "Autentikasi Peneliti berhasil." },
+      200,
+      { "Set-Cookie": cookie }
+    );
+  }
+
+  if (url.pathname === "/api/peneliti/logout" && request.method === "POST") {
+    if (!sameOriginPost(request)) return errorResponse("Permintaan logout tidak diizinkan.", 403);
+    const cookie = `${PENELITI_SESSION_COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Strict`;
+    return jsonResponse({ success: true, message: "Sesi Peneliti berakhir." }, 200, { "Set-Cookie": cookie });
+  }
+
+  if (url.pathname === "/api/peneliti/update-status" && request.method === "POST") {
+    if (!((await verifyPenelitiSession(request, env)) || (await verifyAdminSession(request, env)))) {
+      return errorResponse("Silakan masukkan PIN Peneliti terlebih dahulu untuk mengubah status.", 401);
+    }
+    if (!sameOriginPost(request)) return errorResponse("Permintaan tidak diizinkan.", 403);
+
+    let payload;
+    try {
+      const length = Number(request.headers.get("content-length") || 0);
+      if (length > 8192) return errorResponse("Ukuran data terlalu besar.", 413);
+      payload = await request.json();
+    } catch (_) {
+      return errorResponse("Format data tidak valid.", 400);
+    }
+
+    const nomorRegister = String(payload && payload.nomorRegister || "").trim();
+    const infoBaru = String(payload && payload.info || "").trim().toUpperCase();
+    const tanggalBaru = String(payload && payload.tanggalBerkasNaik || "").trim();
+
+    if (!nomorRegister || nomorRegister.length > 40 || /[\x00-\x1F]/.test(nomorRegister)) {
+      return errorResponse("Nomor register tidak valid.", 400);
+    }
+    if (!PENELITI_ALLOWED_INFO.has(infoBaru)) {
+      return errorResponse("Status berkas tidak diizinkan.", 400);
+    }
+    if (tanggalBaru && !/^\d{4}-\d{2}-\d{2}$/.test(tanggalBaru)) {
+      return errorResponse("Format tanggal harus YYYY-MM-DD.", 400);
+    }
+
+    try {
+      const cari = await callAdminBackend(env, "publicCariPermohonan", { query: nomorRegister });
+      const cocok = (Array.isArray(cari.data) ? cari.data : [])
+        .find(item => String(item && item.nomorRegister || "").trim() === nomorRegister);
+      if (!cocok) {
+        return errorResponse("Nomor register tidak ditemukan di spreadsheet.", 404);
+      }
+
+      const dataUpdate = {
+        nomorRegister,
+        judulProdukHukum: String(cocok.judulProdukHukum ?? ""),
+        peneliti: String(cocok.peneliti ?? ""),
+        kontakPeneliti: String(cocok.kontakPeneliti ?? ""),
+        info: infoBaru,
+        tanggalBerkasNaik: tanggalBaru,
+        sebelumnya: {
+          judulProdukHukum: String(cocok.judulProdukHukum ?? ""),
+          info: String(cocok.status ?? ""),
+          peneliti: String(cocok.peneliti ?? ""),
+          tanggal: String(cocok.tanggalBerkasNaik ?? ""),
+          kontakPeneliti: String(cocok.kontakPeneliti ?? "")
+        }
+      };
+
+      const hasil = await callAdminBackend(env, "editDataRegister", dataUpdate);
+      return jsonResponse({
+        success: true,
+        message: hasil.message || "Status berkas berhasil diperbarui."
+      });
+    } catch (error) {
+      return errorResponse(error && error.message ? error.message : "Gagal memperbarui status berkas.", 502);
+    }
+  }
+
+  return errorResponse("Endpoint Peneliti tidak ditemukan.", 404);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/api/admin/")) {
       return handleAdminAuthRequest(request, env, url);
+    }
+    if (url.pathname.startsWith("/api/peneliti/")) {
+      return handlePenelitiRequest(request, env, url);
     }
     if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) {
       return handleAdminRequest(request, env, url);
