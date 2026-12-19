@@ -1707,9 +1707,70 @@ function isiDetailRegisterSK() {
     String(item[6] || '').trim() === register &&
     String(item[7] || '').trim().toUpperCase() === 'BERKAS DITERIMA'
   );
-  document.getElementById('infoBookingSK').textContent = booking
-    ? 'Booking terkait: ' + String(booking[0] || '') + ' — tanggal booking ' + String(booking[5] || '') + '.'
-    : 'Register ini tidak memiliki booking aktif yang terhubung.';
+  const infoBookingEl = document.getElementById('infoBookingSK');
+  infoBookingEl.replaceChildren();
+  if (booking) {
+    infoBookingEl.textContent = 'Booking terkait: ' + String(booking[0] || '') + ' — tanggal booking ' + String(booking[5] || '') + '.';
+  } else if (baris) {
+    const normTeks = v => String(v || '').trim().toUpperCase().replace(/\s+/g, ' ');
+    const jenisReg = normTeks(baris[5]);
+    const dinasReg = normTeks(baris[2]);
+    const judulReg = normTeks(baris[6]);
+
+    const kandidatList = cacheBooking
+      .filter(item =>
+        String(item[7] || '').trim().toUpperCase() === 'MENUNGGU BERKAS' &&
+        normTeks(item[2]) === jenisReg
+      )
+      .map(item => {
+        const dinasBk = normTeks(item[3]);
+        const judulBk = normTeks(item[4]);
+        let skor = 0;
+        if (judulReg && judulBk && judulReg === judulBk) skor += 100;
+        else if (judulReg && judulBk && (judulReg.includes(judulBk) || judulBk.includes(judulReg))) skor += 60;
+        if (dinasReg && dinasBk && dinasReg === dinasBk) skor += 30;
+        return { item, skor };
+      })
+      .filter(x => x.skor >= 30)
+      .sort((a, b) => b.skor - a.skor);
+
+    if (kandidatList.length > 0) {
+      const top = kandidatList[0].item;
+      const kodeBk = String(top[0] || '').trim();
+      const nomorBk = nomorBookingBarisUI(top);
+      const tglBk = tanggalMonitorTampil(top[5]);
+      const judulBk = String(top[4] || '').trim();
+
+      const kotak = document.createElement('div');
+      kotak.style.cssText = 'margin-top:6px;padding:7px 9px;background:#fffbeb;border:1px solid #d97706;color:#78350f;font-size:12px;';
+
+      const pesan = document.createElement('div');
+      pesan.textContent = 'Ditemukan booking aktif yang cocok: ' + kodeBk +
+        (nomorBk ? ' (No. SK ' + nomorBk : '') +
+        (tglBk ? (nomorBk ? ', tgl ' : ' (tgl ') + tglBk + ')' : (nomorBk ? ')' : '')) +
+        (judulBk ? ' — ' + judulBk : '') + '.';
+      kotak.appendChild(pesan);
+
+      const tombol = document.createElement('button');
+      tombol.type = 'button';
+      tombol.textContent = 'GUNAKAN BOOKING INI';
+      tombol.style.cssText = 'margin-top:6px;width:auto;padding:4px 10px;cursor:pointer;';
+      tombol.addEventListener('click', () => {
+        dialogSKSelesai.close();
+        bukaStatusBooking(top, true);
+        const selReg = document.getElementById('bookingNomorRegister');
+        const manReg = document.getElementById('bookingNomorRegisterManual');
+        if (selReg) selReg.value = register;
+        if (manReg && (!selReg || selReg.value !== register)) manReg.value = register;
+      });
+      kotak.appendChild(tombol);
+      infoBookingEl.appendChild(kotak);
+    } else {
+      infoBookingEl.textContent = 'Register ini tidak memiliki booking aktif yang terhubung.';
+    }
+  } else {
+    infoBookingEl.textContent = 'Register ini tidak memiliki booking aktif yang terhubung.';
+  }
   perbaruiInfoPenomoranSK();
 }
 
