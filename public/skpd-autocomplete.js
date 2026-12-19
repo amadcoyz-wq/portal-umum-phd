@@ -9,7 +9,7 @@
     "Dinas Perumahan Rakyat, Kawasan Permukiman dan Pertanahan",
     "Satuan Polisi Pamong Praja",
     "Dinas Sosial, Pengendalian Penduduk dan Keluarga Berencana, Pemberdayaan Perempuan dan Perlindungan Anak",
-    "Dinas Ketahanan Pangan dan Perikanan"
+    "Dinas Ketahanan Pangan dan Perikanan",
     "Dinas Lingkungan Hidup",
     "Dinas Perhubungan",
     "Dinas Kependudukan dan Pencatatan Sipil",
