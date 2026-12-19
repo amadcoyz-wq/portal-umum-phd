@@ -86,6 +86,7 @@
     visibleOptions = [];
   }
 
+  
   function selectOption(name) {
     input.value = name;
     closeMenu();
