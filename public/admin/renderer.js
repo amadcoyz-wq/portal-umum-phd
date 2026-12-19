@@ -1678,8 +1678,10 @@ async function perbaruiInfoPenomoranSK() {
       'Nomor berikutnya untuk ' + jenis + ' tahun ' + tahun + ': ' + hasil.info.nomorBerikutnya +
       '. Nomor tetap Anda input manual dan akan divalidasi saat disimpan.';
 
-    if (hasil.info.tanggalMinimal) tanggalSKInput.min = hasil.info.tanggalMinimal;
-    if (hasil.info.tanggalMaksimal) tanggalSKInput.max = hasil.info.tanggalMaksimal;
+    // Jangan kunci min/max HTML ke satu nomor saran (mis. nomor kosong lama di awal tahun),
+    // agar pengguna tetap bisa mengisi nomor manual lebih besar (mis. 344) dan divalidasi oleh Code.gs.
+    tanggalSKInput.removeAttribute('min');
+    tanggalSKInput.removeAttribute('max');
     const batasBawah = hasil.info.tanggalMinimal
       ? 'Minimal ' + formatTanggalRingkasSK(hasil.info.tanggalMinimal)
       : 'Tidak ada batas tanggal bawah';
@@ -1687,7 +1689,8 @@ async function perbaruiInfoPenomoranSK() {
       ? 'Maksimal ' + formatTanggalRingkasSK(hasil.info.tanggalMaksimal)
       : 'Tidak ada batas tanggal atas';
     document.getElementById('infoTanggalSK').textContent =
-      batasBawah + '. ' + batasAtas + '. Tanggal sama diperbolehkan; nomor kosong tetap dapat diisi selama urutan tanggal benar.';
+      'Rentang untuk nomor saran ' + hasil.info.nomorBerikutnya + ': ' + batasBawah + ', ' + batasAtas +
+      '. Jika mengisi nomor manual lain (mis. setelah nomor terakhir), tanggal tetap divalidasi otomatis saat disimpan.';
   } catch (error) {
     document.getElementById('infoNomorSK').textContent = error.message;
     document.getElementById('infoTanggalSK').textContent = 'Periksa koneksi aplikasi dan data penomoran.';
