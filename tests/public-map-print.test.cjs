@@ -121,17 +121,17 @@ test('ADMIN pending-researcher titles fit the available table width and retain *
   assert.ok(!helper.includes('slice(0, 20)'), 'title length is no longer fixed at 20 characters');
 });
 
-test('SKPD autocomplete contains exactly 56 unique locked references', () => {
-  assert.equal(SKPD_REFERENCES.length, 56);
-  assert.equal(new Set(SKPD_REFERENCES).size, 56);
-  assert.equal(filterSkpdReferences('').length, 56);
+test('SKPD autocomplete contains exactly 53 unique locked references', () => {
+  assert.equal(SKPD_REFERENCES.length, 53);
+  assert.equal(new Set(SKPD_REFERENCES).size, 53);
+  assert.equal(filterSkpdReferences('').length, 53);
 });
 
 test('SKPD autocomplete filters the locked list case-insensitively', () => {
-  assert.equal(filterSkpdReferences('Dinas').length, 21);
-  assert.equal(filterSkpdReferences('Satuan Polisi').length, 2);
+  assert.equal(filterSkpdReferences('Dinas').length, 19);
+  assert.equal(filterSkpdReferences('Satuan Polisi').length, 1);
   assert.equal(filterSkpdReferences('kecamatan').length, 11);
-  assert.equal(filterSkpdReferences('BAGIAN').length, 12);
+  assert.equal(filterSkpdReferences('BAGIAN').length, 11);
   assert.deepEqual(filterSkpdReferences('inspektorat'), ['Inspektorat Daerah Kab HST']);
   assert.deepEqual(filterSkpdReferences('tidak ada referensi'), []);
 });
