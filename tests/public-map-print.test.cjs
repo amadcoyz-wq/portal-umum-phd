@@ -45,7 +45,7 @@ test('ADMIN uses a compact classic Windows two-column workspace', () => {
   assert.ok(adminHtml.includes('ADMIN PHD — CLASSIC WINDOWS DESKTOP UI'));
   assert.ok(adminHtml.includes('#D4D0C8'));
   assert.ok(adminHtml.includes('Tahoma'));
-  assert.ok(adminHtml.includes('grid-template-columns: minmax(340px, 0.36fr) minmax(0, 0.64fr)'));
+  assert.ok(adminHtml.includes('grid-template-columns: minmax(300px, 340px) minmax(0, 1fr)'));
   assert.ok(adminHtml.includes('id="permohonanForm"'));
   assert.ok(adminHtml.includes('id="btnPermohonan" aria-pressed="false"'));
   assert.ok(adminHtml.includes('id="btnSKSelesai" aria-pressed="false"'));
