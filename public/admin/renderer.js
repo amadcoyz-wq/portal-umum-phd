@@ -19,7 +19,8 @@ const DAFTAR_PENELITI_RESMI = Object.keys(KONTAK_WA_PENELITI);
 const STATUS_EDIT = [
   'DALAM PROSES KOREKSI',
   'SELESAI DITELITI',
-  'NAIK KE'
+  'NAIK KE',
+  'BATAL'
 ];
 
 
@@ -2172,7 +2173,7 @@ function aturTujuanEdit() {
   tujuanEdit.required = naik;
   if (naik && !tujuanEdit.value) {
     tujuanEdit.value = asistenDariAsalDinas(editAsalDinas ? editAsalDinas.value.trim() : asalDinasEditAktif);
-  } if ((statusEdit.value === 'NAIK KE' || statusEdit.value === 'SELESAI DITELITI') && !tanggalEdit.value) { tanggalEdit.value = tanggalHariIniMakassar(); }
+  } if ((statusEdit.value === 'NAIK KE' || statusEdit.value === 'SELESAI DITELITI' || statusEdit.value === 'BATAL') && !tanggalEdit.value) { tanggalEdit.value = tanggalHariIniMakassar(); }
 }
 
 function tanggalUntukInput(tanggal) {
