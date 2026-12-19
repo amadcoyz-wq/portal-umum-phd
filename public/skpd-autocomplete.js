@@ -7,16 +7,13 @@
     "Dinas Kesehatan",
     "Dinas Pekerjaan Umum dan Penataan Ruang",
     "Dinas Perumahan Rakyat, Kawasan Permukiman dan Pertanahan",
-    "Satuan Polisi Pamong Praja dan Pemadam Kebakaran",
     "Satuan Polisi Pamong Praja",
     "Dinas Sosial, Pengendalian Penduduk dan Keluarga Berencana, Pemberdayaan Perempuan dan Perlindungan Anak",
-    "Dinas Ketahanan Pangan dan Perikanan",
-    "Dinas Lingkungan Hidup dan Perhubungan",
+    "Dinas Ketahanan Pangan dan Perikanan"
     "Dinas Lingkungan Hidup",
     "Dinas Perhubungan",
     "Dinas Kependudukan dan Pencatatan Sipil",
     "Dinas Pemberdayaan Masyarakat dan Desa",
-    "Dinas Penanaman Modal, Pelayanan Terpadu Satu Pintu dan Tenaga Kerja",
     "Dinas Kepemudaan, Olahraga dan Pariwisata",
     "Dinas Perpustakaan",
     "Dinas Penanaman Modal dan Pelayanan Terpadu Satu Pintu",
@@ -53,7 +50,7 @@
     "Bagian Pengadaan Barang dan Jasa Setda Kab. HST",
     "Bagian Organisasi Setda Kab. HST",
     "Bagian Protokol dan Komunikasi Pimpinan Setda Kab. HST",
-    "Bagian Umum, Perencanaan, dan Keuangan Setda Kab. HST",
+    "Perencanaan, dan Keuangan Setda Kab. HST",
     "Bagian Umum Setda Kab. HST",
     "Bagian Perencanaan dan Keuangan Setda Kab. HST"
   ]);
