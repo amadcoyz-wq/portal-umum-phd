@@ -1437,6 +1437,30 @@ button:disabled {opacity:.55;cursor:wait;}
     font-size: 10px;
     color: #a12626;
   }
+
+  .monitor-status.unsigned {
+    background: #dbeafe !important;
+    color: #1e40af !important;
+    font-weight: bold !important;
+  }
+  .monitor-summary-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    padding: 8px 12px;
+    margin-top: 6px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    font: 12px/1.4 Tahoma, "Segoe UI", Arial, sans-serif;
+    color: #1e293b;
+  }
+  .monitor-summary-strip span strong {
+    font-weight: 700;
+  }
+  .monitor-summary-done { color: #166534; }
+  .monitor-summary-unsigned { color: #1e40af; }
+  .monitor-summary-booked { color: #92400e; }
+  .monitor-summary-empty { color: #475569; }
 </style>
 </head>
 
@@ -1679,7 +1703,7 @@ button:disabled {opacity:.55;cursor:wait;}
         <div id="monitorSKSekda" class="monitor-table-wrap"></div>
       </section>
 
-      <p class="monitor-note">Nomor berstatus SUDAH DIBOOKING masih dicadangkan. Booking dengan status BERKAS DITERIMA dapat dilengkapi melalui tombol ISI DATA SK. Tombol EDIT TANGGAL dan EDIT JUDUL tersedia setelah data tercatat pada tab SK SELESAI. Booking yang masih MENUNGGU BERKAS dapat diedit melalui menu BOOKING TANGGAL.</p>
+      <p class="monitor-note"><strong>Buku Nomor SK:</strong> <strong>KOSONG</strong> (klik <em>BOOKING</em> atau <em>ISI SK</em>) &rarr; <strong>BOOKING</strong> (klik <em>EDIT</em> untuk ganti data/tukar nomor, atau <em>UBAH KE SK</em> untuk pilih Register) &rarr; <strong>PROSES TTD</strong> (centang <em>Sudah TTD</em>) &rarr; <strong>SELESAI (TTD)</strong> (otomatis masuk <em>REKAP SK SELESAI</em>).</p>
     </div>
 
     <div id="wrapTabelRegister" style="overflow:auto; max-height:500px">

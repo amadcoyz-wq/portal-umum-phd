@@ -789,6 +789,7 @@ function renderMonitoringSK() {
       table.appendChild(thead);
 
       const tbody = document.createElement('tbody');
+      let countDone = 0, countUnsigned = 0, countBooked = 0, countEmpty = 0;
       for (let n = 1; n <= highest; n++) {
         const item = skByNumber.get(n) ||
           bookingByNumber.get(n) ||
@@ -803,14 +804,23 @@ function renderMonitoringSK() {
             booking: null
           };
 
+        if (item.kind === 'sk') {
+          if (item.signed) countDone++;
+          else countUnsigned++;
+        } else if (item.kind === 'booking') {
+          countBooked++;
+        } else {
+          countEmpty++;
+        }
+
         const tr = document.createElement('tr');
         const status = item.kind === 'sk'
-          ? 'SUDAH DITETAPKAN'
+          ? (item.signed ? 'SELESAI (TTD)' : 'PROSES TTD')
           : item.kind === 'booking'
-            ? 'SUDAH DIBOOKING'
-            : 'BELUM DIBOOKING';
+            ? 'BOOKING'
+            : 'KOSONG';
         const statusClass = item.kind === 'sk'
-          ? 'done'
+          ? (item.signed ? 'done' : 'unsigned')
           : item.kind === 'booking'
             ? 'booked'
             : 'empty';
@@ -894,27 +904,51 @@ function renderMonitoringSK() {
           });
           action.append(editTanggal, editJudul, cek);
         } else if (item.kind === 'booking') {
-          if (String(item.booking && item.booking[7] || '').trim().toUpperCase() === 'BERKAS DITERIMA') {
-            const isi = document.createElement('button');
-            isi.type = 'button';
-            isi.textContent = 'ISI DATA SK';
-            isi.title = 'Lengkapi slot booking ini ke tab SK SELESAI';
-            isi.style.cssText = 'margin:0;width:auto;padding:6px 9px;font-size:11px;background:#147d72;';
-            isi.dataset.action = 'isi-data-sk';
-            isi.dataset.bookingCode = String(item.booking[0] || '');
-            isi.style.cursor = 'pointer';
-            action.appendChild(isi);
-          } else {
-            const tunggu = document.createElement('span');
-            tunggu.textContent = 'MENUNGGU BERKAS';
-            tunggu.style.color = '#64748b';
-            action.appendChild(tunggu);
+          const statusBooking = String(item.booking && item.booking[7] || '').trim().toUpperCase();
+          if (statusBooking === 'MENUNGGU BERKAS') {
+            const editBk = document.createElement('button');
+            editBk.type = 'button';
+            editBk.textContent = 'EDIT';
+            editBk.title = 'Ubah Asal Dinas, Judul, Tanggal, Catatan, atau tukar nomor booking';
+            editBk.style.cssText = 'margin:0;width:auto;padding:6px 9px;font-size:11px;background:#2459bd;cursor:pointer;';
+            editBk.dataset.action = 'edit-booking';
+            editBk.dataset.bookingCode = String(item.booking[0] || '');
+            action.appendChild(editBk);
           }
+          const ubahSK = document.createElement('button');
+          ubahSK.type = 'button';
+          ubahSK.textContent = 'UBAH KE SK';
+          ubahSK.title = 'Hubungkan Nomor Register dan masukkan ke SK SELESAI';
+          ubahSK.style.cssText = 'margin:0 0 0 5px;width:auto;padding:6px 9px;font-size:11px;background:#147d72;cursor:pointer;';
+          ubahSK.dataset.action = statusBooking === 'BERKAS DITERIMA' ? 'isi-data-sk' : 'proses-booking';
+          ubahSK.dataset.bookingCode = String(item.booking[0] || '');
+          action.appendChild(ubahSK);
         } else {
-          const label = document.createElement('span');
-          label.textContent = 'Tersedia';
-          label.style.color = '#64748b';
-          action.appendChild(label);
+          const btnBook = document.createElement('button');
+          btnBook.type = 'button';
+          btnBook.textContent = 'BOOKING';
+          btnBook.title = 'Pesan nomor SK ' + n + ' untuk ' + jenis;
+          btnBook.style.cssText = 'margin:0;width:auto;padding:6px 9px;font-size:11px;background:#b45309;color:#fff;cursor:pointer;';
+          btnBook.addEventListener('click', () => {
+            formBooking.reset();
+            document.getElementById('bookingKodeEdit').value = '';
+            document.getElementById('judulDialogBooking').textContent = 'Tambah Booking Tanggal (No. ' + n + ')';
+            document.getElementById('bookingJenis').value = jenis;
+            pesanBooking.textContent = '';
+            dialogBooking.showModal();
+            perbaruiPilihanNomorBooking(n);
+          });
+
+          const btnIsi = document.createElement('button');
+          btnIsi.type = 'button';
+          btnIsi.textContent = 'ISI SK';
+          btnIsi.title = 'Isi SK langsung untuk nomor ' + n;
+          btnIsi.style.cssText = 'margin:0 0 0 5px;width:auto;padding:6px 9px;font-size:11px;background:#2459bd;color:#fff;cursor:pointer;';
+          btnIsi.addEventListener('click', async () => {
+            await bukaTambahSKSelesai();
+            if (nomorSKInput) nomorSKInput.value = String(n);
+          });
+          action.append(btnBook, btnIsi);
         }
 
         tr.appendChild(action);
@@ -923,6 +957,17 @@ function renderMonitoringSK() {
 
       table.appendChild(tbody);
       block.appendChild(table);
+
+      const summary = document.createElement('div');
+      summary.className = 'monitor-summary-strip';
+      summary.innerHTML =
+        '<span>Total Nomor: <strong>' + highest + '</strong></span>' +
+        '<span class="monitor-summary-done">Selesai (TTD): <strong>' + countDone + '</strong></span>' +
+        '<span class="monitor-summary-unsigned">Proses TTD: <strong>' + countUnsigned + '</strong></span>' +
+        '<span class="monitor-summary-booked">Booking: <strong>' + countBooked + '</strong></span>' +
+        '<span class="monitor-summary-empty">Kosong: <strong>' + countEmpty + '</strong></span>';
+      block.appendChild(summary);
+
       target.appendChild(block);
     });
   }
