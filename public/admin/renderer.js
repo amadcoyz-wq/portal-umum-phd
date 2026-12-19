@@ -1673,7 +1673,10 @@ async function perbaruiInfoPenomoranSK() {
     const hasil = await window.api.infoPenomoranSK({jenisPHD:jenis, tahun:tahun});
     if (!hasil || !hasil.success) throw new Error(hasil?.message || 'Informasi penomoran tidak tersedia.');
     infoPenomoranSKAktif = hasil.info;
-    nomorSKInput.min = String(hasil.info.nomorBerikutnya);
+    // Jangan kunci min HTML ke nomorBerikutnya agar pengguna tetap bisa mengisi
+    // nomor kosong/celah lebih kecil (mis. nomor 1 atau 2 saat nomor 3 sudah ada);
+    // validasi ketersediaan nomor dan urutan tanggal tetap dilakukan oleh Code.gs.
+    nomorSKInput.min = '1';
     document.getElementById('infoNomorSK').textContent =
       'Nomor berikutnya untuk ' + jenis + ' tahun ' + tahun + ': ' + hasil.info.nomorBerikutnya +
       '. Nomor tetap Anda input manual dan akan divalidasi saat disimpan.';
