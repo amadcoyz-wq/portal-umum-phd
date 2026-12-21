@@ -778,7 +778,7 @@ function renderMonitoringSK() {
         ['JUDUL PRODUK', 'HUKUM'],
         ['STATUS'],
         ['TANDA', 'TANGAN'],
-        ['KODE', 'BOOKING']
+        ['CATATAN']
       ].forEach(lines => {
         const th = document.createElement('th');
         lines.forEach((line, index) => {
@@ -830,7 +830,7 @@ function renderMonitoringSK() {
         const labels = [
           'NOMOR SK', 'TANGGAL PENETAPAN', 'NOMOR REGISTER',
           'ASAL DINAS', 'JUDUL PRODUK HUKUM', 'STATUS',
-          'TANDA TANGAN', 'KODE BOOKING'
+          'TANDA TANGAN', 'CATATAN'
         ];
         const values = [
           String(n),
@@ -842,7 +842,7 @@ function renderMonitoringSK() {
           item.kind === 'sk'
             ? (item.signed ? 'SUDAH DITANDATANGANI' : 'BELUM DITANDATANGANI')
             : '',
-          item.booking ? item.booking[0] : ''
+          item.booking ? String(item.booking[8] || '').trim() : ''
         ];
 
         values.forEach((value, index) => {
@@ -851,6 +851,7 @@ function renderMonitoringSK() {
           td.textContent = value || '';
           if (!String(value || '').trim()) td.classList.add('is-empty');
           if (index === 5) td.className = 'monitor-status ' + statusClass;
+          if (index === 7 && item.booking && item.booking[0]) td.title = 'Kode Booking: ' + String(item.booking[0]);
           tr.appendChild(td);
         });
 
