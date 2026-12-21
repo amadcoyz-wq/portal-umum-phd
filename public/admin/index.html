@@ -1784,7 +1784,20 @@ button:disabled {opacity:.55;cursor:wait;}
     </select>
 
     <label for="bookingDinas">Asal Dinas</label>
-    <input id="bookingDinas" type="text" maxlength="180" required placeholder="Nama perangkat daerah pemohon">
+    <div class="skpd-autocomplete-wrap">
+      <input
+        id="bookingDinas"
+        type="text"
+        maxlength="180"
+        autocomplete="off"
+        aria-autocomplete="list"
+        aria-expanded="false"
+        aria-controls="bookingDinasOptions"
+        required
+        placeholder="Pilih atau ketik nama perangkat daerah pemohon"
+      >
+      <div id="bookingDinasOptions" class="skpd-autocomplete-menu" role="listbox" hidden></div>
+    </div>
 
     <label for="bookingJudul">Judul Produk Hukum</label>
     <textarea id="bookingJudul" maxlength="2000" required placeholder="Masukkan judul produk hukum"></textarea>
