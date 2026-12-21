@@ -14,7 +14,6 @@
     "Dinas Perhubungan",
     "Dinas Kependudukan dan Pencatatan Sipil",
     "Dinas Pemberdayaan Masyarakat dan Desa",
-    "Dinas Kepemudaan, Olahraga dan Pariwisata",
     "Dinas Perpustakaan",
     "Dinas Penanaman Modal dan Pelayanan Terpadu Satu Pintu",
     "Dinas Perindustrian, Tenaga Kerja, Koperasi dan Usaha Mikro Kecil dan Menengah",
@@ -50,7 +49,6 @@
     "Bagian Pengadaan Barang dan Jasa Setda Kab. HST",
     "Bagian Organisasi Setda Kab. HST",
     "Bagian Protokol dan Komunikasi Pimpinan Setda Kab. HST",
-    "Perencanaan, dan Keuangan Setda Kab. HST",
     "Bagian Umum Setda Kab. HST",
     "Bagian Perencanaan dan Keuangan Setda Kab. HST"
   ]);
@@ -69,105 +67,111 @@
 
   if (typeof document === "undefined") return;
 
-  const input = document.getElementById("asalDinas");
-  const menu = document.getElementById("asalDinasOptions");
-  const wrapper = input && input.closest(".skpd-autocomplete-wrap");
-  if (!input || !menu || !wrapper) return;
+  function bindSkpdAutocomplete(inputId, menuId) {
+    const input = document.getElementById(inputId);
+    const menu = document.getElementById(menuId);
+    const wrapper = input && input.closest(".skpd-autocomplete-wrap");
+    if (!input || !menu || !wrapper) return;
 
-  let activeIndex = -1;
-  let visibleOptions = [];
+    let activeIndex = -1;
+    let visibleOptions = [];
 
-  function closeMenu() {
-    menu.hidden = true;
-    menu.replaceChildren();
-    input.setAttribute("aria-expanded", "false");
-    input.removeAttribute("aria-activedescendant");
-    activeIndex = -1;
-    visibleOptions = [];
-  }
-
-  
-  function selectOption(name) {
-    input.value = name;
-    closeMenu();
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-  }
-
-  function setActive(index) {
-    const options = Array.from(menu.querySelectorAll(".skpd-autocomplete-option"));
-    if (!options.length) return;
-    activeIndex = Math.max(0, Math.min(options.length - 1, index));
-    options.forEach((option, optionIndex) => {
-      const active = optionIndex === activeIndex;
-      option.classList.toggle("active", active);
-      option.setAttribute("aria-selected", active ? "true" : "false");
-    });
-    input.setAttribute("aria-activedescendant", options[activeIndex].id);
-    options[activeIndex].scrollIntoView?.({ block: "nearest" });
-  }
-
-  function renderOptions(query = "") {
-    visibleOptions = filterSkpdReferences(query);
-    menu.replaceChildren();
-    activeIndex = -1;
-    input.removeAttribute("aria-activedescendant");
-
-    if (!visibleOptions.length) {
-      closeMenu();
-      return;
+    function closeMenu() {
+      menu.hidden = true;
+      menu.replaceChildren();
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+      activeIndex = -1;
+      visibleOptions = [];
     }
 
-    visibleOptions.forEach((name, index) => {
-      const option = document.createElement("button");
-      option.type = "button";
-      option.id = `asalDinasOption-${index}`;
-      option.className = "skpd-autocomplete-option";
-      option.setAttribute("role", "option");
-      option.setAttribute("aria-selected", "false");
-      option.textContent = name;
-      option.addEventListener("mousedown", event => event.preventDefault());
-      option.addEventListener("click", () => selectOption(name));
-      menu.appendChild(option);
-    });
+    function selectOption(name) {
+      input.value = name;
+      closeMenu();
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
 
-    menu.hidden = false;
-    input.setAttribute("aria-expanded", "true");
-  }
+    function setActive(index) {
+      const options = Array.from(menu.querySelectorAll(".skpd-autocomplete-option"));
+      if (!options.length) return;
+      activeIndex = Math.max(0, Math.min(options.length - 1, index));
+      options.forEach((option, optionIndex) => {
+        const active = optionIndex === activeIndex;
+        option.classList.toggle("active", active);
+        option.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      input.setAttribute("aria-activedescendant", options[activeIndex].id);
+      options[activeIndex].scrollIntoView?.({ block: "nearest" });
+    }
 
-  input.setAttribute("autocomplete", "off");
-  input.setAttribute("aria-autocomplete", "list");
-  input.setAttribute("aria-controls", "asalDinasOptions");
-  input.setAttribute("aria-expanded", "false");
+    function renderOptions(query = "") {
+      visibleOptions = filterSkpdReferences(query);
+      menu.replaceChildren();
+      activeIndex = -1;
+      input.removeAttribute("aria-activedescendant");
 
-  input.addEventListener("focus", () => renderOptions(input.value));
-  input.addEventListener("click", () => renderOptions(input.value));
-  input.addEventListener("input", () => renderOptions(input.value));
-
-  input.addEventListener("keydown", event => {
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      if (menu.hidden) renderOptions(input.value);
-      if (!menu.hidden) setActive(activeIndex + 1);
-    } else if (event.key === "ArrowUp") {
-      if (!menu.hidden) {
-        event.preventDefault();
-        setActive(activeIndex < 0 ? 0 : activeIndex - 1);
+      if (!visibleOptions.length) {
+        closeMenu();
+        return;
       }
-    } else if (event.key === "Enter" && !menu.hidden && activeIndex >= 0) {
-      event.preventDefault();
-      selectOption(visibleOptions[activeIndex]);
-    } else if (event.key === "Escape") {
-      closeMenu();
+
+      visibleOptions.forEach((name, index) => {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.id = `${menuId}Option-${index}`;
+        option.className = "skpd-autocomplete-option";
+        option.setAttribute("role", "option");
+        option.setAttribute("aria-selected", "false");
+        option.textContent = name;
+        option.addEventListener("mousedown", event => event.preventDefault());
+        option.addEventListener("click", () => selectOption(name));
+        menu.appendChild(option);
+      });
+
+      menu.hidden = false;
+      input.setAttribute("aria-expanded", "true");
     }
-  });
 
-  document.addEventListener("click", event => {
-    if (!wrapper.contains(event.target)) closeMenu();
-  });
+    input.setAttribute("autocomplete", "off");
+    input.setAttribute("aria-autocomplete", "list");
+    input.setAttribute("aria-controls", menuId);
+    input.setAttribute("aria-expanded", "false");
 
-  if (input.form) {
-    input.form.addEventListener("reset", () => {
-      setTimeout(closeMenu, 0);
+    input.addEventListener("focus", () => renderOptions(input.value));
+    input.addEventListener("click", () => renderOptions(input.value));
+    input.addEventListener("input", () => renderOptions(input.value));
+
+    input.addEventListener("keydown", event => {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        if (menu.hidden) renderOptions(input.value);
+        if (!menu.hidden) setActive(activeIndex + 1);
+      } else if (event.key === "ArrowUp") {
+        if (!menu.hidden) {
+          event.preventDefault();
+          setActive(activeIndex < 0 ? 0 : activeIndex - 1);
+        }
+      } else if (event.key === "Enter" && !menu.hidden && activeIndex >= 0) {
+        event.preventDefault();
+        selectOption(visibleOptions[activeIndex]);
+      } else if (event.key === "Escape" && !menu.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        closeMenu();
+      }
     });
+
+    document.addEventListener("click", event => {
+      if (!wrapper.contains(event.target)) closeMenu();
+    });
+
+    if (input.form) {
+      input.form.addEventListener("reset", () => {
+        setTimeout(closeMenu, 0);
+      });
+    }
   }
+
+  bindSkpdAutocomplete("asalDinas", "asalDinasOptions");
+  bindSkpdAutocomplete("bookingDinas", "bookingDinasOptions");
 })();
