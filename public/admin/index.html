@@ -1637,6 +1637,10 @@ button:disabled {opacity:.55;cursor:wait;}
         SK SELESAI
       </button>
 
+      <button type="button" id="btnSKSekda" aria-pressed="false">
+        SK SEKRETARIS DAERAH
+      </button>
+
       <button type="button" id="btnBookingTanggal" aria-pressed="false">
         BOOKING TANGGAL
       </button>
@@ -1680,7 +1684,7 @@ button:disabled {opacity:.55;cursor:wait;}
     <div id="monitorSKSelesai" hidden>
       <div class="monitor-filter" id="searchSKSlot" aria-label="Pencarian SK selesai"></div>
 
-      <div class="monitor-tabs" role="tablist" aria-label="Pilih jenis Surat Keputusan">
+      <div class="monitor-tabs" role="tablist" aria-label="Pilih jenis Surat Keputusan" hidden>
         <button type="button" id="tabSKBupati" class="monitor-tab" role="tab"
           aria-selected="false" aria-controls="panelSKBupati">
           SURAT KEPUTUSAN BUPATI
@@ -1691,7 +1695,7 @@ button:disabled {opacity:.55;cursor:wait;}
         </button>
       </div>
 
-      <p id="petunjukTabSK" class="monitor-tab-hint">
+      <p id="petunjukTabSK" class="monitor-tab-hint" hidden>
         Pilih salah satu jenis Surat Keputusan untuk menampilkan tabel.
       </p>
 

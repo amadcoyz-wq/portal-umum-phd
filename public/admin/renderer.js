@@ -989,7 +989,9 @@ async function tampilkanRegister(jenis) {
 
   const btn1 = document.getElementById('btnPermohonan');
   const btn2 = document.getElementById('btnSKSelesai');
+  const btnSekda = document.getElementById('btnSKSekda');
   const btn3 = document.getElementById('btnBookingTanggal');
+  const isModeSK = jenis === 'skSelesai' || jenis === 'skSekda';
   const aksiBooking = document.getElementById('aksiBooking');
   const aksiSKSelesai = document.getElementById('aksiSKSelesai');
   const monitorSK = document.getElementById('monitorSKSelesai');
@@ -1002,14 +1004,15 @@ async function tampilkanRegister(jenis) {
   [
     [btn1, jenis === 'permohonan'],
     [btn2, jenis === 'skSelesai'],
+    [btnSekda, jenis === 'skSekda'],
     [btn3, jenis === 'booking']
-  ].forEach(([tombol, aktif]) => {
+  ].filter(([tombol]) => Boolean(tombol)).forEach(([tombol, aktif]) => {
     tombol.classList.toggle('active', aktif);
     tombol.setAttribute('aria-pressed', String(aktif));
   });
 
   // Gunakan satu kotak pencarian yang sama: posisinya berpindah sesuai menu aktif.
-  if (jenis === 'skSelesai') {
+  if (isModeSK) {
     searchSKSlot.appendChild(searchRegisterWrap);
   } else {
     searchRegisterHome.appendChild(searchRegisterWrap);
@@ -1017,11 +1020,12 @@ async function tampilkanRegister(jenis) {
 
   btn1.disabled = true;
   btn2.disabled = true;
+  if (btnSekda) btnSekda.disabled = true;
   btn3.disabled = true;
   aksiBooking.hidden = jenis !== 'booking';
-  aksiSKSelesai.hidden = jenis !== 'skSelesai';
-  monitorSK.hidden = jenis !== 'skSelesai';
-  wrapTabel.hidden = jenis === 'skSelesai';
+  aksiSKSelesai.hidden = !isModeSK;
+  monitorSK.hidden = !isModeSK;
+  wrapTabel.hidden = isModeSK;
 
   status.textContent = 'Memuat data...';
 
@@ -1073,8 +1077,9 @@ async function tampilkanRegister(jenis) {
     cacheSKSelesai = hasil.skSelesai || [];
     renderPermohonanBelumAdaPeneliti(cachePermohonan);
 
-    if (jenis === 'skSelesai') {
-      pilihTabSK('');
+    if (isModeSK) {
+      const targetTab = jenis === 'skSekda' ? 'SEKDA' : 'BUPATI';
+      pilihTabSK(targetTab);
       renderMonitoringSK();
       const bupatiCount = cacheSKSelesai.filter(r => {
         const reg=cachePermohonan.find(x=>String(x[0]||'').trim()===String(r[0]||'').trim());
@@ -1084,7 +1089,9 @@ async function tampilkanRegister(jenis) {
         const reg=cachePermohonan.find(x=>String(x[0]||'').trim()===String(r[0]||'').trim());
         return reg && String(reg[5]||'').toUpperCase()==='SURAT KEPUTUSAN SEKRETARIS DAERAH';
       }).length;
-      status.textContent = 'Monitoring penomoran: ' + bupatiCount + ' SK Bupati dan ' + sekdaCount + ' SK Sekda sudah tercatat. Pilih tab jenis SK untuk menampilkan tabel terkait.';
+      status.textContent = targetTab === 'SEKDA'
+        ? 'Buku Nomor SK Sekretaris Daerah: ' + sekdaCount + ' SK Sekda tercatat (' + bupatiCount + ' SK Bupati pada menu SK SELESAI).'
+        : 'Buku Nomor SK Bupati: ' + bupatiCount + ' SK Bupati tercatat (' + sekdaCount + ' SK Sekda pada menu SK SEKRETARIS DAERAH).';
       status.dataset.defaultText = status.textContent;
       return;
     }
@@ -1331,6 +1338,7 @@ async function tampilkanRegister(jenis) {
 
     btn1.disabled = false;
     btn2.disabled = false;
+    if (btnSekda) btnSekda.disabled = false;
     btn3.disabled = false;
 
   }
@@ -1346,6 +1354,13 @@ document.getElementById('btnSKSelesai')
   .addEventListener('click', () => {
     tampilkanRegister('skSelesai');
   });
+
+const tombolSKSekda = document.getElementById('btnSKSekda');
+if (tombolSKSekda) {
+  tombolSKSekda.addEventListener('click', () => {
+    tampilkanRegister('skSekda');
+  });
+}
 
 document.getElementById('btnBookingTanggal')
   .addEventListener('click', () => {
