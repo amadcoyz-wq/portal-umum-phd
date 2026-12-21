@@ -725,7 +725,9 @@ function renderMonitoringSK() {
         }
       });
 
-      const highest = Math.max(25, ...skByNumber.keys(), ...bookingByNumber.keys());
+      const maxNomor = Math.max(0, ...skByNumber.keys(), ...bookingByNumber.keys());
+      // Selalu sediakan minimal 1 baris kosong di paling bawah agar mudah menggeser turun SK/booking terakhir.
+      const highest = Math.max(25, maxNomor + 1);
 
       const block = document.createElement('section');
       block.className = 'monitor-year-block';
@@ -1437,6 +1439,7 @@ bookingTanggal.addEventListener('change',()=>perbaruiPilihanNomorBooking(booking
 document.getElementById('btnTambahBooking').addEventListener('click', () => {
   formBooking.reset();
   document.getElementById('bookingKodeEdit').value = '';
+  document.getElementById('bookingRegisterInput').value = '';
   document.getElementById('judulDialogBooking').textContent = 'Tambah Booking Tanggal';
   pesanBooking.textContent = '';
   perbaruiPilihanNomorBooking();
@@ -1447,6 +1450,7 @@ function bukaEditBooking(baris) {
   formBooking.reset();
   document.getElementById('bookingKodeEdit').value = String(baris[0] || '');
   document.getElementById('judulDialogBooking').textContent = 'Edit Booking Tanggal';
+  document.getElementById('bookingRegisterInput').value = String(baris[6] || '').trim();
   document.getElementById('bookingJenis').value = String(baris[2] || '');
   document.getElementById('bookingDinas').value = String(baris[3] || '');
   document.getElementById('bookingJudul').value = String(baris[4] || '');
@@ -1464,6 +1468,7 @@ document.getElementById('batalBooking').addEventListener('click', () => dialogBo
 formBooking.addEventListener('submit', async (event) => {
   event.preventDefault();
   const data = {
+    nomorRegister: document.getElementById('bookingRegisterInput').value.trim(),
     jenisPHD: document.getElementById('bookingJenis').value,
     asalDinas: document.getElementById('bookingDinas').value.trim(),
     judulProdukHukum: document.getElementById('bookingJudul').value.trim(),
@@ -1552,6 +1557,9 @@ function bukaStatusBooking(baris, isiSKLangsung = false) {
 
   if (bookingAktif.nomorRegister) {
     pilihanRegister.value = bookingAktif.nomorRegister;
+    if (pilihanRegister.value !== bookingAktif.nomorRegister) {
+      document.getElementById('bookingNomorRegisterManual').value = bookingAktif.nomorRegister;
+    }
   }
   statusBookingBaru.value = modeIsiBookingSK ? 'BERKAS DITERIMA' : '';
   bagianRegisterBooking.hidden = !modeIsiBookingSK && statusBookingBaru.value !== 'BERKAS DITERIMA';
