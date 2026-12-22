@@ -935,6 +935,10 @@ function renderMonitoringSK() {
           btnBook.addEventListener('click', () => {
             formBooking.reset();
             document.getElementById('bookingKodeEdit').value = '';
+            if (infoRegisterBookingEl) {
+              infoRegisterBookingEl.textContent = DEFAULT_INFO_REGISTER_BOOKING;
+              infoRegisterBookingEl.style.color = '#52647c';
+            }
             document.getElementById('judulDialogBooking').textContent = 'Tambah Booking Tanggal (No. ' + n + ')';
             document.getElementById('bookingJenis').value = jenis;
             pesanBooking.textContent = '';
@@ -1452,10 +1456,57 @@ bookingNomorProduk.addEventListener('change',aturBatasTanggalBooking);
 document.getElementById('bookingJenis').addEventListener('change',()=>perbaruiPilihanNomorBooking());
 bookingTanggal.addEventListener('change',()=>perbaruiPilihanNomorBooking(bookingNomorProduk.value));
 
+const DEFAULT_INFO_REGISTER_BOOKING =
+  'Opsional. Bisa diisi sekarang atau nanti saat mengubah booking ke SK Selesai. Jika nomor register ditemukan, Asal Dinas dan Judul akan terisi otomatis dan tetap bisa diedit.';
+const bookingRegisterInputEl = document.getElementById('bookingRegisterInput');
+const bookingDinasInputEl = document.getElementById('bookingDinas');
+const bookingJudulInputEl = document.getElementById('bookingJudul');
+const infoRegisterBookingEl = document.getElementById('infoRegisterBooking');
+
+function isiOtomatisBookingDariRegister() {
+  const register = String(bookingRegisterInputEl.value || '').trim();
+  if (!register) {
+    if (infoRegisterBookingEl) {
+      infoRegisterBookingEl.textContent = DEFAULT_INFO_REGISTER_BOOKING;
+      infoRegisterBookingEl.style.color = '#52647c';
+    }
+    return;
+  }
+  const baris = Array.isArray(cachePermohonan)
+    ? cachePermohonan.find(item => String(item[0] || '').trim() === register)
+    : null;
+  if (!baris) {
+    if (infoRegisterBookingEl) {
+      infoRegisterBookingEl.textContent =
+        'Nomor register ' + register + ' tidak ditemukan di Permohonan Koreksi. Silakan isi Asal Dinas dan Judul secara manual.';
+      infoRegisterBookingEl.style.color = '#9a5a00';
+    }
+    return;
+  }
+  const asalDinas = String(baris[2] || '').trim();
+  const judul = String(baris[6] || '').trim();
+  if (asalDinas) bookingDinasInputEl.value = asalDinas;
+  if (judul) bookingJudulInputEl.value = judul;
+  if (infoRegisterBookingEl) {
+    infoRegisterBookingEl.textContent =
+      'Data ditemukan dari Nomor Register ' + register + '. Asal Dinas dan Judul diisi otomatis (tetap bisa diedit).';
+    infoRegisterBookingEl.style.color = '#167044';
+  }
+}
+
+if (bookingRegisterInputEl) {
+  bookingRegisterInputEl.addEventListener('input', isiOtomatisBookingDariRegister);
+  bookingRegisterInputEl.addEventListener('change', isiOtomatisBookingDariRegister);
+}
+
 document.getElementById('btnTambahBooking').addEventListener('click', () => {
   formBooking.reset();
   document.getElementById('bookingKodeEdit').value = '';
   document.getElementById('bookingRegisterInput').value = '';
+  if (infoRegisterBookingEl) {
+    infoRegisterBookingEl.textContent = DEFAULT_INFO_REGISTER_BOOKING;
+    infoRegisterBookingEl.style.color = '#52647c';
+  }
   document.getElementById('judulDialogBooking').textContent = 'Tambah Booking Tanggal';
   pesanBooking.textContent = '';
   perbaruiPilihanNomorBooking();
@@ -1467,6 +1518,10 @@ function bukaEditBooking(baris) {
   document.getElementById('bookingKodeEdit').value = String(baris[0] || '');
   document.getElementById('judulDialogBooking').textContent = 'Edit Booking Tanggal';
   document.getElementById('bookingRegisterInput').value = String(baris[6] || '').trim();
+  if (infoRegisterBookingEl) {
+    infoRegisterBookingEl.textContent = DEFAULT_INFO_REGISTER_BOOKING;
+    infoRegisterBookingEl.style.color = '#52647c';
+  }
   document.getElementById('bookingJenis').value = String(baris[2] || '');
   document.getElementById('bookingDinas').value = String(baris[3] || '');
   document.getElementById('bookingJudul').value = String(baris[4] || '');
