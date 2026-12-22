@@ -314,8 +314,9 @@
     .detail-row:last-child{border-bottom:0}
     .detail-label{color:var(--muted)}
     .detail-value{font-weight:600;overflow-wrap:anywhere}
-    .contact-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
-    .contact-actions a{flex:1;min-width:130px;text-align:center;text-decoration:none}
+    .contact-actions{display:flex;gap:8px;padding:10px 14px 12px;border-top:1px solid #F0EDE7;background:#FAF9F7;margin-top:auto}
+    .contact-actions .button{flex:1;min-width:0;padding:8px 10px;font-size:12px;font-weight:700;border-radius:8px;text-align:center;text-decoration:none;white-space:nowrap}
+    .detail-pair-grid .detail-section{margin-top:0;display:flex;flex-direction:column}
     .footer{text-align:center;color:#8A867E;font-size:11.5px;margin-top:20px}
     .honeypot{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
     [hidden]{display:none!important}
@@ -537,13 +538,14 @@
         <div class="detail-section">
           <h3>INFORMASI PENELITI</h3>
           <div class="detail-rows" id="detailResearcher"></div>
+          <div id="researcherContactActions" class="contact-actions" hidden></div>
         </div>
         <div class="detail-section">
           <h3>INFORMASI PEMOHON</h3>
           <div class="detail-rows" id="detailApplicant"></div>
+          <div id="applicantContactActions" class="contact-actions" hidden></div>
         </div>
       </div>
-      <div id="researcherContactActions" class="contact-actions" hidden></div>
       <button
   type="button"
   id="printMapBtn"
@@ -745,62 +747,59 @@
       const noDanTglSurat = (noSurat && tglSurat) ? `${noSurat} (${tglSurat})` : (noSurat || tglSurat || '-');
       setRow(registration,'No. Surat & Tanggal',noDanTglSurat);
       setRow(registration,'Judul Produk Hukum',item.judulProdukHukum);
+      function normalisasiNomorTel(raw, fallbackWa) {
+        let digits = String(fallbackWa || raw || '').replace(/\D/g, '');
+        if (digits.startsWith('00')) digits = digits.slice(2);
+        if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+        else if (digits.startsWith('8')) digits = '62' + digits;
+        return digits;
+      }
+
+      function isiTombolKontak(containerId, nomorTel) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        el.replaceChildren();
+        if (nomorTel.length >= 9 && nomorTel.length <= 15) {
+          const waLink = document.createElement('a');
+          waLink.className = 'button green';
+          waLink.href = 'https://wa.me/' + nomorTel;
+          waLink.target = '_blank';
+          waLink.rel = 'noopener noreferrer';
+          waLink.textContent = 'WHATSAPP';
+
+          const telLink = document.createElement('a');
+          telLink.className = 'button';
+          telLink.href = 'tel:+' + nomorTel;
+          telLink.textContent = 'TELEPON';
+
+          el.append(waLink, telLink);
+          el.hidden = false;
+        } else {
+          el.hidden = true;
+        }
+      }
+
       // INFORMASI PEMOHON
       const applicant = document.getElementById('detailApplicant');
+      const kontakPemohonAsli = String(item.nomorHPPemohon || item.nomorHP || '').trim();
+      const nomorTelPemohon = normalisasiNomorTel(kontakPemohonAsli, '');
+      const nomorPemohonTampil = kontakPemohonAsli.replace(/\D/g, '') || nomorTelPemohon;
       if (applicant) {
         applicant.replaceChildren();
         setRow(applicant,'Nama Pemohon',item.pemohon || '-');
-        setRow(applicant,'Nomor Telepon Pemohon',item.nomorHPPemohon || item.nomorHP || '-');
+        setRow(applicant,'Nomor Telepon Pemohon',nomorPemohonTampil || '-');
       }
+      isiTombolKontak('applicantContactActions', nomorTelPemohon);
 
       // INFORMASI PENELITI DAN NOMOR KONTAK
       const researcher = document.getElementById('detailResearcher');
       researcher.replaceChildren();
-
       const kontakAsli = String(item.kontakPeneliti || '').trim();
-
-      // Hapus spasi, tanda baca, dan karakter selain angka.
-      let nomorTel = String(item.kontakPenelitiWa || kontakAsli).replace(/\D/g, '');
-
-      // Normalisasi nomor Indonesia ke format internasional 62.
-      if (nomorTel.startsWith('00')) {
-        nomorTel = nomorTel.slice(2);
-      }
-
-      if (nomorTel.startsWith('0')) {
-        nomorTel = '62' + nomorTel.slice(1);
-      } else if (nomorTel.startsWith('8')) {
-        nomorTel = '62' + nomorTel;
-      }
-
-      // Tampilkan nomor tanpa spasi atau tanda baca.
+      const nomorTel = normalisasiNomorTel(kontakAsli, item.kontakPenelitiWa);
       const nomorTampil = kontakAsli.replace(/\D/g, '') || nomorTel;
-
       setRow(researcher, 'Nama Peneliti', item.peneliti || 'Belum ditentukan');
       setRow(researcher, 'Nomor Telepon Peneliti', nomorTampil || 'Belum tersedia');
-
-      // Tombol WhatsApp dan Telepon.
-      const actions = document.getElementById('researcherContactActions');
-      actions.replaceChildren();
-
-      if (nomorTel.length >= 9 && nomorTel.length <= 15) {
-        const waLink = document.createElement('a');
-        waLink.className = 'button green';
-        waLink.href = 'https://wa.me/' + nomorTel;
-        waLink.target = '_blank';
-        waLink.rel = 'noopener noreferrer';
-        waLink.textContent = 'HUBUNGI VIA WHATSAPP';
-
-        const telLink = document.createElement('a');
-        telLink.className = 'button';
-        telLink.href = 'tel:+' + nomorTel;
-        telLink.textContent = 'TELEPON';
-
-        actions.append(waLink, telLink);
-        actions.hidden = false;
-      } else {
-        actions.hidden = true;
-      }
+      isiTombolKontak('researcherContactActions', nomorTel);
 
       // CETAK LEMBAR DEPAN MAP terbuka untuk semua pengunjung Monitoring.
       // Nomor register memilih satu permohonan; tidak perlu login atau QR/token.
