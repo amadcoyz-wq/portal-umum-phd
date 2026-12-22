@@ -558,6 +558,18 @@ function buatWhatsappUrlStatus({ nomorHP, pemohon, asalDinas, nomorRegister, jud
 }
 
 async function handlePenelitiRequest(request, env, url) {
+  if (url.pathname === "/api/peneliti/riwayat" && request.method === "GET") {
+    const nomorRegister = String(url.searchParams.get("register") || "").trim();
+    if (!/^[1-9]\d*$/.test(nomorRegister)) {
+      return errorResponse("Nomor register tidak valid.", 400);
+    }
+    try {
+      return jsonResponse(await callAdminBackend(env, "ambilRiwayatBerkas", { nomorRegister }));
+    } catch (error) {
+      return errorResponse(error && error.message ? error.message : "Gagal memuat riwayat berkas.", 502);
+    }
+  }
+
   if (url.pathname === "/api/peneliti/list" && request.method === "GET") {
     const nama = String(url.searchParams.get("nama") || "").trim();
     const norm = v => String(v || "").toUpperCase().replace(/[^A-Z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
