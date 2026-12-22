@@ -171,10 +171,79 @@
     .contact-link { color: var(--blue-dark); font-weight: 700; text-decoration: none; }
     .contact-link:hover { text-decoration: underline; }
 
-    .list { display: grid; gap: 12px; }
-    .item-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: #fff; display: grid; gap: 10px; }
+    .list { display: grid; gap: 10px; }
+    .item-card {
+      border: 1px solid #dbe3ee;
+      border-left: 5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: #fff;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 195px;
+      gap: 16px;
+      align-items: center;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, .04);
+    }
+    .item-card.kat-proses { border-left-color: #ea580c; }
+    .item-card.kat-teliti { border-left-color: #1d4ed8; }
+    .item-card.kat-naik, .item-card.kat-selesai { border-left-color: #15803d; }
+    .item-card.kat-batal { border-left-color: #b91c1c; }
+    .item-main { min-width: 0; display: grid; gap: 7px; }
     .item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .item-date { color: #64748b; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .item-tags {
+      display: flex;
+      align-items: center;
+      gap: 6px 14px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: #475569;
+    }
+    .item-tags strong { color: #1e293b; font-weight: 600; }
+    .btn-rincian {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #173f8a;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      width: auto;
+    }
+    .btn-rincian:hover { background: #eaf1ff; border-color: #93c5fd; }
+    .item-card .item-actions {
+      display: grid;
+      gap: 7px;
+      padding-left: 14px;
+      border-left: 1px solid #e2e8f0;
+      margin: 0;
+    }
+    .item-card .item-actions .btn-sm,
+    .item-card .item-actions .button.btn-sm {
+      width: 100%;
+      justify-content: center;
+      text-align: center;
+      padding: 8px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    @media (max-width: 720px) {
+      .item-card { grid-template-columns: 1fr; gap: 12px; }
+      .item-card .item-actions {
+        padding-left: 0;
+        padding-top: 12px;
+        border-left: 0;
+        border-top: 1px solid #e2e8f0;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      }
+    }
     .register-chip { display: inline-block; background: #edf3ff; color: var(--blue-dark); font-weight: 800; border-radius: 8px; padding: 5px 10px; font-size: 12px; }
     .status-badge { display: inline-flex; padding: 5px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; background: #eaf2ff; color: #174a9b; }
     .status-proses {
@@ -376,6 +445,19 @@
         <button id="simpanUbahStatus" type="submit">SIMPAN STATUS</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="dialogRincianPeneliti" aria-labelledby="rincianTitle">
+    <div class="modal-card">
+      <h2 id="rincianTitle">Rincian Histori Peneliti</h2>
+      <p id="rincianSub" class="modal-sub"></p>
+      <div style="padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;color:#334155;line-height:1.5">
+        Fitur rekaman data dan histori peneliti sedang disiapkan. Nantinya riwayat perubahan status, tanggal, dan catatan untuk berkas ini akan tampil di sini.
+      </div>
+      <div class="modal-actions">
+        <button id="tutupRincianPeneliti" type="button">TUTUP</button>
+      </div>
+    </div>
   </dialog>
 
   <script src="/admin/admin-print.js"></script>
@@ -583,27 +665,35 @@
           htmlKontak = escapeHtml(teksKontak.join(' — '));
         }
 
+        const jenisRingkas = String(item.jenisPHD || '—')
+          .replace(/^SURAT KEPUTUSAN BUPATI$/i, 'SK Bupati')
+          .replace(/^SURAT KEPUTUSAN SEKRETARIS DAERAH$/i, 'SK Sekda');
+        const katClass = 'kat-' + kat.toLowerCase();
+
         return `
-          <article class="item-card">
-            <div class="item-head">
-              <div class="badges">
-                <span class="register-chip">REGISTER ${escapeHtml(reg || '-')}</span>
-                <span class="status-badge ${kelasBadge(kat)}">${escapeHtml(statusText)}</span>
+          <article class="item-card ${katClass}">
+            <div class="item-main">
+              <div class="item-head">
+                <div class="badges">
+                  <span class="register-chip">REG ${escapeHtml(reg || '-')}</span>
+                  <span class="status-badge ${kelasBadge(kat)}">${escapeHtml(statusText)}</span>
+                </div>
+                <span class="item-date">${escapeHtml(item.tanggalRegistrasi || '')}</span>
               </div>
-              <small style="color:var(--muted);font-weight:700">${escapeHtml(item.tanggalRegistrasi || '')}</small>
-            </div>
-            <h2 class="item-title">${escapeHtml(item.judulProdukHukum || 'Judul belum tersedia')}</h2>
-            <div class="meta-grid">
-              <div><strong>Asal Dinas</strong><span>${escapeHtml(item.asalDinas || '—')}</span></div>
-              <div><strong>Jenis Produk Hukum</strong><span>${escapeHtml(item.jenisPHD || '—')}</span></div>
-              <div><strong>Kontak Pemohon</strong><span>${htmlKontak}</span></div>
-              ${showTgl ? `<div><strong>${labelTgl}</strong><span>${escapeHtml(tglStatus)}</span></div>` : ''}
+              <h2 class="item-title">${escapeHtml(item.judulProdukHukum || 'Judul belum tersedia')}</h2>
+              <div class="item-tags">
+                <span>🏛 <strong>${escapeHtml(item.asalDinas || '—')}</strong></span>
+                <span>📑 <strong>${escapeHtml(jenisRingkas)}</strong></span>
+                ${showTgl ? `<span>📅 ${labelTgl}: <strong>${escapeHtml(tglStatus)}</strong></span>` : ''}
+                <span>👤 ${htmlKontak}</span>
+                ${regValid ? `<button class="btn-rincian" type="button" data-rincian="${escapeHtml(reg)}" title="Lihat rekaman data dan histori peneliti">ℹ Rincian</button>` : ''}
+              </div>
             </div>
             ${(notaUrl || regValid) ? `
               <div class="item-actions">
-                ${regValid ? `<button class="btn-warning btn-sm" type="button" data-edit-status="${escapeHtml(reg)}">✏ UBAH STATUS</button>` : ''}
-                ${notaUrl ? `<a class="button btn-sm" href="${notaUrl}" target="_blank" rel="noopener noreferrer">📄 CETAK NOTA DINAS</a>` : ''}
-                ${regValid ? `<button class="btn-outline btn-sm" type="button" data-print-map="${escapeHtml(reg)}">🖨 CETAK LEMBAR DEPAN MAP</button>` : ''}
+                ${regValid ? `<button class="btn-warning btn-sm" type="button" data-edit-status="${escapeHtml(reg)}">✏ Ubah Status</button>` : ''}
+                ${notaUrl ? `<a class="button btn-sm" href="${notaUrl}" target="_blank" rel="noopener noreferrer">📄 Nota Dinas</a>` : ''}
+                ${regValid ? `<button class="btn-outline btn-sm" type="button" data-print-map="${escapeHtml(reg)}">🖨 Lembar Map</button>` : ''}
               </div>
             ` : ''}
           </article>
@@ -741,7 +831,23 @@
       });
     });
 
+    const dialogRincianPeneliti = document.getElementById('dialogRincianPeneliti');
+    const rincianSub = document.getElementById('rincianSub');
+    const tutupRincianPeneliti = document.getElementById('tutupRincianPeneliti');
+    if (tutupRincianPeneliti && dialogRincianPeneliti) {
+      tutupRincianPeneliti.addEventListener('click', () => dialogRincianPeneliti.close());
+    }
+
     daftarBerkas.addEventListener('click', e => {
+      const btnRincian = e.target.closest('[data-rincian]');
+      if (btnRincian && dialogRincianPeneliti) {
+        const reg = btnRincian.getAttribute('data-rincian') || '';
+        const item = semuaData.find(x => String(x.nomorRegister || '').trim() === reg);
+        const nama = item ? String(item.peneliti || '—') : (pilihPeneliti.value || '—');
+        rincianSub.textContent = `Register ${reg} · Peneliti: ${nama}`;
+        dialogRincianPeneliti.showModal();
+        return;
+      }
       const btn = e.target.closest('[data-print-map]');
       if (!btn) return;
       cetakMap(btn.getAttribute('data-print-map'));
