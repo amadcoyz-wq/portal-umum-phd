@@ -306,6 +306,8 @@
     .register-chip{display:inline-block;background:var(--accent-soft);color:var(--accent-dark);font-weight:800;border-radius:8px;padding:7px 10px;font-size:13px}
     .status-badge{display:inline-flex;background:#F2F1EE;color:var(--ink);padding:10px 13px;border-radius:9px;font-size:13px;font-weight:800;margin:12px 0 16px}
     .detail-section{border:1px solid var(--line);border-radius:12px;margin-top:15px;overflow:hidden}
+    .detail-pair-grid{display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:12px;margin-top:15px}
+    .detail-pair-grid .detail-section{margin-top:0}
     .detail-section h3{font-size:12px;letter-spacing:.7px;color:#44423D;background:#F7F5F1;margin:0;padding:11px 14px}
     .detail-rows{padding:3px 14px}
     .detail-row{display:grid;grid-template-columns:minmax(135px, .8fr) 1.5fr;gap:12px;padding:11px 0;border-bottom:1px solid #F0EDE7;font-size:13px}
@@ -531,9 +533,15 @@
         <h3>INFORMASI REGISTRASI</h3>
         <div class="detail-rows" id="detailRegistration"></div>
       </div>
-      <div class="detail-section">
-        <h3>INFORMASI PENELITI</h3>
-        <div class="detail-rows" id="detailResearcher"></div>
+      <div class="detail-pair-grid">
+        <div class="detail-section">
+          <h3>INFORMASI PENELITI</h3>
+          <div class="detail-rows" id="detailResearcher"></div>
+        </div>
+        <div class="detail-section">
+          <h3>INFORMASI PEMOHON</h3>
+          <div class="detail-rows" id="detailApplicant"></div>
+        </div>
       </div>
       <div id="researcherContactActions" class="contact-actions" hidden></div>
       <button
@@ -732,7 +740,19 @@
       setRow(registration,'Tanggal Registrasi',item.tanggalRegistrasi);
       setRow(registration,'Asal Dinas',item.asalDinas);
       setRow(registration,'Jenis Produk Hukum',item.jenisPHD);
+      const noSurat = String(item.nomorSurat || '').trim();
+      const tglSurat = String(item.tanggalSurat || '').trim();
+      const noDanTglSurat = (noSurat && tglSurat) ? `${noSurat} (${tglSurat})` : (noSurat || tglSurat || '-');
+      setRow(registration,'No. Surat & Tanggal',noDanTglSurat);
       setRow(registration,'Judul Produk Hukum',item.judulProdukHukum);
+      // INFORMASI PEMOHON
+      const applicant = document.getElementById('detailApplicant');
+      if (applicant) {
+        applicant.replaceChildren();
+        setRow(applicant,'Nama Pemohon',item.pemohon || '-');
+        setRow(applicant,'Nomor Telepon Pemohon',item.nomorHPPemohon || item.nomorHP || '-');
+      }
+
       // INFORMASI PENELITI DAN NOMOR KONTAK
       const researcher = document.getElementById('detailResearcher');
       researcher.replaceChildren();
