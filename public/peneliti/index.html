@@ -451,9 +451,7 @@
     <div class="modal-card">
       <h2 id="rincianTitle">Rincian Histori Peneliti</h2>
       <p id="rincianSub" class="modal-sub"></p>
-      <div style="padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;color:#334155;line-height:1.5">
-        Fitur rekaman data dan histori peneliti sedang disiapkan. Nantinya riwayat perubahan status, tanggal, dan catatan untuk berkas ini akan tampil di sini.
-      </div>
+      <div id="isiRincianHistori" style="padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;color:#1e293b;line-height:1.75;min-height:54px;max-height:280px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,'Liberation Mono',Menlo,monospace"></div>
       <div class="modal-actions">
         <button id="tutupRincianPeneliti" type="button">TUTUP</button>
       </div>
@@ -833,19 +831,55 @@
 
     const dialogRincianPeneliti = document.getElementById('dialogRincianPeneliti');
     const rincianSub = document.getElementById('rincianSub');
+    const isiRincianHistori = document.getElementById('isiRincianHistori');
     const tutupRincianPeneliti = document.getElementById('tutupRincianPeneliti');
     if (tutupRincianPeneliti && dialogRincianPeneliti) {
       tutupRincianPeneliti.addEventListener('click', () => dialogRincianPeneliti.close());
     }
 
+    async function bukaRincianHistori(reg) {
+      const item = semuaData.find(x => String(x.nomorRegister || '').trim() === reg);
+      const nama = item ? String(item.peneliti || '—') : (pilihPeneliti.value || '—');
+      rincianSub.textContent = `Register ${reg} · Peneliti: ${nama}`;
+      isiRincianHistori.textContent = 'Memuat riwayat berkas...';
+      dialogRincianPeneliti.showModal();
+
+      try {
+        const response = await fetch('/api/peneliti/riwayat?register=' + encodeURIComponent(reg), {
+          cache: 'no-store',
+          headers: { Accept: 'application/json' }
+        });
+        const result = await response.json();
+        if (!response.ok || !result || result.success !== true || !Array.isArray(result.data)) {
+          throw new Error((result && result.message) || 'Riwayat belum tersedia.');
+        }
+        if (!result.data.length) {
+          isiRincianHistori.textContent = 'Belum ada catatan riwayat untuk berkas ini.';
+          return;
+        }
+        isiRincianHistori.innerHTML = result.data
+          .map(row => {
+            const tgl = escapeHtml(String(row.tanggal || '').trim());
+            const ket = escapeHtml(String(row.keterangan || '').trim());
+            const baris = [tgl, ket].filter(Boolean).join(' - ');
+            return `<div>${baris}</div>`;
+          })
+          .join('');
+      } catch (err) {
+        // Fallback aman jika backend belum diperbarui
+        const tglMasuk = item ? String(item.tanggalRegistrasi || '').trim().split(' ')[0] : '';
+        if (tglMasuk) {
+          isiRincianHistori.innerHTML = `<div>${escapeHtml(tglMasuk)} - Berkas masuk ke Bagian Hukum</div>`;
+        } else {
+          isiRincianHistori.textContent = err && err.message ? err.message : 'Gagal memuat riwayat berkas.';
+        }
+      }
+    }
+
     daftarBerkas.addEventListener('click', e => {
       const btnRincian = e.target.closest('[data-rincian]');
       if (btnRincian && dialogRincianPeneliti) {
-        const reg = btnRincian.getAttribute('data-rincian') || '';
-        const item = semuaData.find(x => String(x.nomorRegister || '').trim() === reg);
-        const nama = item ? String(item.peneliti || '—') : (pilihPeneliti.value || '—');
-        rincianSub.textContent = `Register ${reg} · Peneliti: ${nama}`;
-        dialogRincianPeneliti.showModal();
+        bukaRincianHistori(btnRincian.getAttribute('data-rincian') || '');
         return;
       }
       const btn = e.target.closest('[data-print-map]');
