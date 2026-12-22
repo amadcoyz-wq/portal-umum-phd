@@ -496,8 +496,11 @@
         <p>Permohonan Anda telah tersimpan pada sistem.</p>
         <div class="register-number" id="successRegister">—</div>
         <p>Nomor register di atas dapat digunakan untuk mencari permohonan pada menu Monitoring Permohonan.</p>
-        <button type="button" id="successGoMonitor">CEK STATUS PERMOHONAN</button>
-        <button type="button" class="secondary" id="successGoHome" style="margin-left:7px">HALAMAN UTAMA</button>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px">
+          <button type="button" id="successPrintMapBtn" style="background:#173f8a;color:#fff">🖨 CETAK LEMBAR DEPAN MAP</button>
+          <button type="button" id="successGoMonitor">CEK STATUS PERMOHONAN</button>
+          <button type="button" class="secondary" id="successGoHome">HALAMAN UTAMA</button>
+        </div>
       </div>
     </section>
 
@@ -809,51 +812,62 @@
         nomorRegisterCetak.length <= 40 &&
         !/[\x00-\x1F]/.test(nomorRegisterCetak);
       btnCetakMap.hidden = !nomorRegisterValid;
-      btnCetakMap.onclick = async function () {
+      btnCetakMap.onclick = function () {
         if (!nomorRegisterValid) return;
-        const jendelaCetak = window.open('about:blank', '_blank');
-        if (!jendelaCetak) {
-          alert('Popup diblokir. Izinkan popup untuk Portal UMUM PHD, lalu coba kembali.');
-          return;
-        }
-        try {
-          jendelaCetak.document.write('<!doctype html><title>Menyiapkan cetak</title><p style="font:16px Arial;padding:24px">Menyiapkan lembar depan map…</p>');
-          jendelaCetak.document.close();
-          const response = await fetch('/api/public/print-map', {
-            method: 'POST',
-            credentials: 'same-origin',
-            cache: 'no-store',
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-            body: JSON.stringify({ nomorRegister: nomorRegisterCetak })
-          });
-          let result;
-          try { result = await response.json(); }
-          catch (_) { throw new Error('Respons server tidak dapat dibaca.'); }
-          if (!response.ok || !result || result.success !== true || !result.data) {
-            throw new Error(result && result.message ? result.message : 'Data cetak tidak tersedia.');
-          }
-          if (!window.adminPrint || typeof window.adminPrint.preview !== 'function') {
-            throw new Error('Mesin cetak belum berhasil dimuat. Muat ulang halaman.');
-          }
-          const rendered = window.adminPrint.preview(result.data, jendelaCetak);
-          if (!rendered || rendered.success !== true) {
-            throw new Error(rendered && rendered.message ? rendered.message : 'Pratinjau cetak gagal dibuat.');
-          }
-        } catch (error) {
-          if (jendelaCetak && !jendelaCetak.closed) {
-            jendelaCetak.document.open();
-            jendelaCetak.document.write('<!doctype html><meta charset="utf-8"><title>Gagal mencetak</title><p style="font:16px Arial;padding:24px;color:#a00">' +
-              String(error && error.message ? error.message : 'Gagal menyiapkan cetak.').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) +
-              '</p>');
-            jendelaCetak.document.close();
-          } else {
-            alert(error && error.message ? error.message : 'Gagal menyiapkan cetak.');
-          }
-        }
+        cetakLembarDepanMapPublik(nomorRegisterCetak);
       };
 
       showView('detailView');
     }
+
+    async function cetakLembarDepanMapPublik(nomorRegisterCetak) {
+      const reg = String(nomorRegisterCetak || '').trim();
+      if (!reg || reg.length > 40 || /[\x00-\x1F]/.test(reg)) return;
+      const jendelaCetak = window.open('about:blank', '_blank');
+      if (!jendelaCetak) {
+        alert('Popup diblokir. Izinkan popup untuk Portal UMUM PHD, lalu coba kembali.');
+        return;
+      }
+      try {
+        jendelaCetak.document.write('<!doctype html><title>Menyiapkan cetak</title><p style="font:16px Arial;padding:24px">Menyiapkan lembar depan map…</p>');
+        jendelaCetak.document.close();
+        const response = await fetch('/api/public/print-map', {
+          method: 'POST',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ nomorRegister: reg })
+        });
+        let result;
+        try { result = await response.json(); }
+        catch (_) { throw new Error('Respons server tidak dapat dibaca.'); }
+        if (!response.ok || !result || result.success !== true || !result.data) {
+          throw new Error(result && result.message ? result.message : 'Data cetak tidak tersedia.');
+        }
+        if (!window.adminPrint || typeof window.adminPrint.preview !== 'function') {
+          throw new Error('Mesin cetak belum berhasil dimuat. Muat ulang halaman.');
+        }
+        const rendered = window.adminPrint.preview(result.data, jendelaCetak);
+        if (!rendered || rendered.success !== true) {
+          throw new Error(rendered && rendered.message ? rendered.message : 'Pratinjau cetak gagal dibuat.');
+        }
+      } catch (error) {
+        if (jendelaCetak && !jendelaCetak.closed) {
+          jendelaCetak.document.open();
+          jendelaCetak.document.write('<!doctype html><meta charset="utf-8"><title>Gagal mencetak</title><p style="font:16px Arial;padding:24px;color:#a00">' +
+            String(error && error.message ? error.message : 'Gagal menyiapkan cetak.').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) +
+            '</p>');
+          jendelaCetak.document.close();
+        } else {
+          alert(error && error.message ? error.message : 'Gagal menyiapkan cetak.');
+        }
+      }
+    }
+
+    document.getElementById('successPrintMapBtn').addEventListener('click', () => {
+      const reg = String(document.getElementById('successRegister').textContent || '').trim();
+      cetakLembarDepanMapPublik(reg);
+    });
 
     document.getElementById('openFormBtn').addEventListener('click', () => {
       document.getElementById('publicRequestForm').reset();
