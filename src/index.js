@@ -575,6 +575,8 @@ async function handlePenelitiRequest(request, env, url) {
           asalDinas: String(r[2] ?? "").trim(),
           jenisPHD: String(r[5] ?? "").trim(),
           judulProdukHukum: String(r[6] ?? "").trim(),
+          pemohon: String(r[7] ?? "").trim(),
+          nomorHP: String(r[8] ?? "").trim(),
           status: String(r[10] ?? "").trim(),
           peneliti: String(r[11] ?? "").trim(),
           tanggalBerkasNaik: String(r[12] ?? "").trim()
