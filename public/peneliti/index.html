@@ -147,7 +147,29 @@
     }
     .pill:hover { background: #f3f6fb; }
     .pill.active { background: var(--blue-dark); color: #fff; border-color: var(--blue-dark); }
-    .search-box { flex: 1 1 240px; max-width: 340px; }
+    .month-filter {
+      flex: 0 0 auto;
+      min-width: 175px;
+    }
+    .month-filter select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #cfd9e7;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .month-filter select:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--blue-dark);
+    }
+    .search-box { flex: 1 1 220px; max-width: 320px; }
+    .contact-link { color: var(--blue-dark); font-weight: 700; text-decoration: none; }
+    .contact-link:hover { text-decoration: underline; }
 
     .list { display: grid; gap: 12px; }
     .item-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: #fff; display: grid; gap: 10px; }
@@ -267,6 +289,11 @@
             <button class="pill" type="button" data-filter="NAIK">Naik ke Asisten</button>
             <button class="pill" type="button" data-filter="BATAL">Batal</button>
           </div>
+          <div class="month-filter">
+            <select id="filterBulan" aria-label="Filter bulan berkas masuk">
+              <option value="ALL">Semua Bulan</option>
+            </select>
+          </div>
           <div class="search-box">
             <input id="cariBerkas" type="search" placeholder="Cari nomor register, dinas, atau judul...">
           </div>
@@ -350,11 +377,78 @@
     const btnMuat = document.getElementById('btnMuat');
     const statusPesan = document.getElementById('statusPesan');
     const ringkasanArea = document.getElementById('ringkasanArea');
+    const filterBulan = document.getElementById('filterBulan');
     const cariBerkas = document.getElementById('cariBerkas');
     const daftarBerkas = document.getElementById('daftarBerkas');
 
+    const NAMA_BULAN_ID = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+
     let semuaData = [];
     let filterAktif = 'ALL';
+    let filterBulanAktif = 'ALL';
+
+    function kunciBulanDariTanggal(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      // dd/MM/yyyy or dd-MM-yyyy (with optional time)
+      let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (m) {
+        const bulan = Number(m[2]);
+        const tahun = Number(m[3]);
+        if (bulan >= 1 && bulan <= 12 && tahun >= 2000) {
+          return `${tahun}-${String(bulan).padStart(2, '0')}`;
+        }
+      }
+      // yyyy-MM-dd
+      m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (m) {
+        const tahun = Number(m[1]);
+        const bulan = Number(m[2]);
+        if (bulan >= 1 && bulan <= 12 && tahun >= 2000) {
+          return `${tahun}-${String(bulan).padStart(2, '0')}`;
+        }
+      }
+      return '';
+    }
+
+    function labelBulanDariKunci(key) {
+      const m = String(key || '').match(/^(\d{4})-(\d{2})$/);
+      if (!m) return key;
+      const idx = Number(m[2]) - 1;
+      return `${NAMA_BULAN_ID[idx] || m[2]} ${m[1]}`;
+    }
+
+    function perbaruiOpsiBulan(items) {
+      const counts = new Map();
+      items.forEach(item => {
+        const k = kunciBulanDariTanggal(item.tanggalRegistrasi);
+        if (!k) return;
+        counts.set(k, (counts.get(k) || 0) + 1);
+      });
+      const keys = Array.from(counts.keys()).sort((a, b) => b.localeCompare(a));
+      const sebelumnya = filterBulanAktif;
+      filterBulan.innerHTML = `<option value="ALL">Semua Bulan (${items.length})</option>` +
+        keys.map(k => `<option value="${k}">${escapeHtml(labelBulanDariKunci(k))} (${counts.get(k)})</option>`).join('');
+      if (sebelumnya !== 'ALL' && counts.has(sebelumnya)) {
+        filterBulan.value = sebelumnya;
+        filterBulanAktif = sebelumnya;
+      } else {
+        filterBulan.value = 'ALL';
+        filterBulanAktif = 'ALL';
+      }
+    }
+
+    function formatNomorWa(raw) {
+      let digits = String(raw || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('00')) digits = digits.slice(2);
+      if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+      else if (digits.startsWith('8')) digits = '62' + digits;
+      return (digits.length >= 9 && digits.length <= 15) ? digits : '';
+    }
 
     function normalisasiNama(teks) {
       return String(teks || '').toUpperCase().replace(/[^A-Z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -419,7 +513,13 @@
 
     function renderDaftar() {
       const kata = normalisasiNama(cariBerkas.value);
-      const tersaring = semuaData.filter(item => {
+      const dataBulan = filterBulanAktif === 'ALL'
+        ? semuaData
+        : semuaData.filter(item => kunciBulanDariTanggal(item.tanggalRegistrasi) === filterBulanAktif);
+
+      updateKPI(dataBulan);
+
+      const tersaring = dataBulan.filter(item => {
         const kat = kategoriStatus(item.status);
         if (filterAktif !== 'ALL') {
           if (filterAktif === 'NAIK' && kat !== 'NAIK' && kat !== 'SELESAI') return false;
@@ -431,7 +531,9 @@
           item.asalDinas,
           item.judulProdukHukum,
           item.jenisPHD,
-          item.status
+          item.status,
+          item.pemohon,
+          item.nomorHP
         ].join(' ')).includes(kata);
       });
 
@@ -449,6 +551,18 @@
         const reg = String(item.nomorRegister || '').trim();
         const regValid = !!reg && reg.length <= 40 && !/[\x00-\x1F]/.test(reg);
         const notaUrl = getNotaDinasUrl(item);
+        const pemohon = String(item.pemohon || '').trim();
+        const nomorHP = String(item.nomorHP || item.nomorHp || '').trim();
+        const waDigits = formatNomorWa(nomorHP);
+        const teksKontak = [pemohon, nomorHP].filter(Boolean);
+        let htmlKontak = '—';
+        if (pemohon && waDigits) {
+          htmlKontak = `${escapeHtml(pemohon)} — <a class="contact-link" href="https://wa.me/${waDigits}" target="_blank" rel="noopener noreferrer">${escapeHtml(nomorHP)}</a>`;
+        } else if (waDigits) {
+          htmlKontak = `<a class="contact-link" href="https://wa.me/${waDigits}" target="_blank" rel="noopener noreferrer">${escapeHtml(nomorHP)}</a>`;
+        } else if (teksKontak.length) {
+          htmlKontak = escapeHtml(teksKontak.join(' — '));
+        }
 
         return `
           <article class="item-card">
@@ -463,6 +577,7 @@
             <div class="meta-grid">
               <div><strong>Asal Dinas</strong><span>${escapeHtml(item.asalDinas || '—')}</span></div>
               <div><strong>Jenis Produk Hukum</strong><span>${escapeHtml(item.jenisPHD || '—')}</span></div>
+              <div><strong>Kontak Pemohon</strong><span>${htmlKontak}</span></div>
               ${showTgl ? `<div><strong>${labelTgl}</strong><span>${escapeHtml(tglStatus)}</span></div>` : ''}
             </div>
             ${(notaUrl || regValid) ? `
@@ -521,7 +636,7 @@
           .filter(item => normalisasiNama(item.peneliti).includes(targetNorm))
           .sort((a, b) => angkaRegister(b.nomorRegister) - angkaRegister(a.nomorRegister));
 
-        updateKPI(semuaData);
+        perbaruiOpsiBulan(semuaData);
         ringkasanArea.hidden = false;
         renderDaftar();
         setPesan(`Menampilkan ${semuaData.length} berkas untuk ${nama}.`);
@@ -584,9 +699,16 @@
 
     pilihPeneliti.addEventListener('change', () => {
       filterAktif = 'ALL';
+      filterBulanAktif = 'ALL';
+      filterBulan.value = 'ALL';
       cariBerkas.value = '';
       document.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.filter === 'ALL'));
       muatDataPeneliti();
+    });
+
+    filterBulan.addEventListener('change', () => {
+      filterBulanAktif = filterBulan.value || 'ALL';
+      renderDaftar();
     });
 
     btnMuat.addEventListener('click', muatDataPeneliti);
