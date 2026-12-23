@@ -153,7 +153,8 @@ test('Worker print endpoint accepts a public register lookup via same-origin POS
 
 test('Portal UMUM exposes print for a selected monitoring record without QR ownership', () => {
   assert.ok(publicHtml.includes("const nomorRegisterCetak = String(item.nomorRegister || '').trim()"));
-  assert.ok(publicHtml.includes('JSON.stringify({ nomorRegister: nomorRegisterCetak })'));
+  assert.ok(publicHtml.includes('cetakLembarDepanMapPublik(nomorRegisterCetak)'));
+  assert.ok(publicHtml.includes('JSON.stringify({ nomorRegister: reg })'));
   assert.doesNotMatch(publicHtml, /tokenCetak|tokenValid/);
   assert.ok(publicHtml.includes('window.adminPrint.preview(result.data, jendelaCetak)'));
   assert.ok(publicHtml.includes('src="/admin/admin-print.js"'));
@@ -218,7 +219,7 @@ test('Apps Script rejects unknown, ambiguous, and malformed register selectors',
 });
 
 test('Tautan Nota Dinas sejajar dengan header detail, membuka tab baru, tanpa token', () => {
-  assert.match(publicHtml, /class="detail-header"[^>]*>[\s\S]*?id="detailRegisterChip"[\s\S]*?id="printNotaDinasBtn"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*hidden/);
+  assert.match(publicHtml, /class="detail-topbar"[^>]*>[\s\S]*?id="backToSearchBtn"[\s\S]*?id="printNotaDinasBtn"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*hidden[\s\S]*?id="printMapBtn"[\s\S]*?class="detail-hero"[\s\S]*?id="detailRegisterChip"/);
   assert.ok(publicHtml.includes('notaLink.hidden = !notaUrl'));
   assert.ok(publicHtml.includes("else notaLink.removeAttribute('href')"));
   const start = publicHtml.indexOf('function getNotaDinasUrl(item)');
@@ -231,4 +232,37 @@ test('Tautan Nota Dinas sejajar dengan header detail, membuka tab baru, tanpa to
   assert.equal(ctx.getNotaDinasUrl({nomorRegister:'3',jenisPHD:'SURAT KEPUTUSAN BUPATI'}), 'https://public-html-phd.amadcoyz.workers.dev/?register=3');
   for (const nomorRegister of ['0','442&x=y','abc','1'.repeat(41),'']) assert.equal(ctx.getNotaDinasUrl({nomorRegister,jenisPHD:'SK Bupati'}), '');
   assert.equal(ctx.getNotaDinasUrl({nomorRegister:'442',jenisPHD:'SURAT LAINNYA'}),'');
+});
+
+test('Portal UMUM displays registration success as a closable pop-up dialog with print and send-again actions', () => {
+  assert.ok(publicHtml.includes('<dialog id="successDialog"'));
+  assert.ok(publicHtml.includes('id="successCloseBtn"'));
+  assert.ok(publicHtml.includes('id="successPrintMapBtn"'));
+  assert.ok(publicHtml.includes('id="successSendAgainBtn"'));
+  assert.ok(publicHtml.includes('id="successGoMonitor"'));
+  assert.ok(publicHtml.includes('id="successGoHome"'));
+  assert.ok(publicHtml.includes('successDialog.showModal()'));
+});
+
+test('Peneliti page separates SK Selesai filter and Worker checks SUDAH DITANDATANGANI', () => {
+  const penelitiPath = path.join(root, 'public/peneliti/index.html');
+  if (fs.existsSync(penelitiPath)) {
+    const penelitiHtml = fs.readFileSync(penelitiPath, 'utf8');
+    assert.ok(penelitiHtml.includes('data-filter="SELESAI"'));
+    assert.ok(penelitiHtml.includes('data-kpi-filter="SELESAI"'));
+    assert.ok(penelitiHtml.includes('id="dialogRincianPeneliti"'));
+  }
+  assert.ok(worker.includes('const selesaiRows = Array.isArray(hasil && hasil.skSelesai) ? hasil.skSelesai : [];'));
+  assert.ok(worker.includes('registerSelesai.has(nomorRegister)'));
+});
+
+test('ADMIN SK table visually separates NOMOR SK and NOMOR REGISTER and includes centered scroll shortcuts', () => {
+  assert.ok(adminRenderer.includes('badge-nomor-sk'));
+  assert.ok(adminRenderer.includes('badge-nomor-reg'));
+  assert.ok(adminRenderer.includes("'SK ' + textVal"));
+  assert.ok(adminRenderer.includes("'REG ' + textVal"));
+  assert.ok(adminHtml.includes('.badge-nomor-sk'));
+  assert.ok(adminHtml.includes('.badge-nomor-reg'));
+  assert.ok(adminHtml.includes('id="btnPintasanAtas"'));
+  assert.ok(adminHtml.includes('id="btnPintasanBawah"'));
 });
