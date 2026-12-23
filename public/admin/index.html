@@ -1514,35 +1514,38 @@ button:disabled {opacity:.55;cursor:wait;}
   .monitor-summary-booked { color: #92400e; }
   .monitor-summary-empty { color: #475569; }
 
-  /* Tombol pintasan samar menuju baris paling bawah (kiri atas, opacity 50%) */
-  .btn-scroll-bottom-ghost {
+  /* Tombol pintasan samar atas/bawah di tengah tabel (opacity 50%) */
+  .btn-scroll-table-ghost {
     position: fixed;
-    top: 12px;
-    left: 12px;
     z-index: 950;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 4px;
-    padding: 6px 10px !important;
+    padding: 6px 14px !important;
     width: auto !important;
     margin: 0 !important;
-    border: 1px solid #64748b !important;
-    border-radius: 6px !important;
+    border: 1px solid #475569 !important;
+    border-radius: 999px !important;
     background: #1e293b !important;
     color: #ffffff !important;
     font: 700 11px/1.2 Tahoma, "Segoe UI", Arial, sans-serif !important;
     opacity: 0.5;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, .25);
-    transition: opacity .15s ease, transform .12s ease;
+    transform: translateX(-50%);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, .28);
+    transition: opacity .15s ease;
+    white-space: nowrap;
   }
-  .btn-scroll-bottom-ghost:hover,
-  .btn-scroll-bottom-ghost:focus-visible {
+  .btn-scroll-table-ghost:hover,
+  .btn-scroll-table-ghost:focus-visible {
     opacity: 0.95;
-    transform: translateY(1px);
+  }
+  .btn-scroll-table-ghost[hidden] {
+    display: none !important;
   }
   @media print {
-    .btn-scroll-bottom-ghost { display: none !important; }
+    .btn-scroll-table-ghost { display: none !important; }
   }
 
 </style>
@@ -2295,23 +2298,92 @@ document.addEventListener('click', function(event) {
 <script src="/admin/reset.js"></script>
 
 
-  <button type="button" id="btnPintasanBawah" class="btn-scroll-bottom-ghost" title="Loncat ke baris paling bawah" aria-label="Menuju baris paling bawah">↓ Bawah</button>
+  <button type="button" id="btnPintasanAtas" class="btn-scroll-table-ghost" hidden title="Loncat ke baris paling atas" aria-label="Menuju baris paling atas">↑ Atas</button>
+  <button type="button" id="btnPintasanBawah" class="btn-scroll-table-ghost" hidden title="Loncat ke baris paling bawah" aria-label="Menuju baris paling bawah">↓ Bawah</button>
   <script>
     (function () {
-      const btn = document.getElementById('btnPintasanBawah');
-      if (!btn) return;
-      btn.addEventListener('click', function () {
+      const btnUp = document.getElementById('btnPintasanAtas');
+      const btnDown = document.getElementById('btnPintasanBawah');
+      if (!btnUp || !btnDown) return;
+
+      let activeWrap = null;
+      const attachedWraps = new WeakSet();
+      let rafId = 0;
+
+      function findVisibleScrollableWrap() {
         const wraps = Array.from(document.querySelectorAll('.monitor-table-wrap')).filter(function (el) {
-          return el.offsetParent !== null && el.scrollHeight > el.clientHeight + 20;
+          if (el.offsetParent === null) return false;
+          if (el.scrollHeight <= el.clientHeight + 16) return false;
+          const r = el.getBoundingClientRect();
+          return r.bottom > 60 && r.top < window.innerHeight - 40 && r.width > 80;
         });
-        if (wraps.length) {
-          const target = wraps[wraps.length - 1];
-          target.scrollTo({ top: target.scrollHeight, behavior: 'smooth' });
-          target.scrollIntoView({ behavior: 'smooth', block: 'end' });
-        } else {
-          window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+        if (!wraps.length) return null;
+        return wraps[wraps.length - 1];
+      }
+
+      function bindWrapScroll() {
+        document.querySelectorAll('.monitor-table-wrap').forEach(function (el) {
+          if (!attachedWraps.has(el)) {
+            attachedWraps.add(el);
+            el.addEventListener('scroll', scheduleUpdate, { passive: true });
+          }
+        });
+      }
+
+      function updateButtons() {
+        rafId = 0;
+        bindWrapScroll();
+        const wrap = findVisibleScrollableWrap();
+        activeWrap = wrap;
+
+        if (!wrap) {
+          btnUp.hidden = true;
+          btnDown.hidden = true;
+          return;
         }
+
+        const r = wrap.getBoundingClientRect();
+        const centerX = Math.round(r.left + r.width / 2);
+        const visibleTop = Math.max(r.top, 0);
+        const visibleBottom = Math.min(r.bottom, window.innerHeight);
+
+        if (visibleBottom - visibleTop < 90) {
+          btnUp.hidden = true;
+          btnDown.hidden = true;
+          return;
+        }
+
+        const atTop = wrap.scrollTop <= 10;
+        const atBottom = wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 10;
+
+        btnUp.style.left = centerX + 'px';
+        btnUp.style.top = Math.round(Math.min(visibleTop + 82, visibleBottom - 40)) + 'px';
+        btnUp.hidden = atTop;
+
+        btnDown.style.left = centerX + 'px';
+        btnDown.style.top = Math.round(Math.max(visibleBottom - 40, visibleTop + 8)) + 'px';
+        btnDown.hidden = atBottom;
+      }
+
+      function scheduleUpdate() {
+        if (!rafId) rafId = window.requestAnimationFrame(updateButtons);
+      }
+
+      btnUp.addEventListener('click', function () {
+        if (!activeWrap) return;
+        activeWrap.scrollTo({ top: 0, behavior: 'smooth' });
       });
+      btnDown.addEventListener('click', function () {
+        if (!activeWrap) return;
+        activeWrap.scrollTo({ top: activeWrap.scrollHeight, behavior: 'smooth' });
+      });
+
+      window.addEventListener('scroll', scheduleUpdate, { passive: true });
+      window.addEventListener('resize', scheduleUpdate, { passive: true });
+      const mo = new MutationObserver(scheduleUpdate);
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+
+      scheduleUpdate();
     })();
   </script>
 </body>
