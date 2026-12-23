@@ -579,20 +579,34 @@ async function handlePenelitiRequest(request, env, url) {
     try {
       const hasil = await callAdminBackend(env, "ambilDataRegister", {});
       const rows = Array.isArray(hasil && hasil.permohonan) ? hasil.permohonan : [];
+      const selesaiRows = Array.isArray(hasil && hasil.skSelesai) ? hasil.skSelesai : [];
+      const registerSelesai = new Set();
+      for (const s of selesaiRows) {
+        if (!Array.isArray(s)) continue;
+        const reg = String(s[0] ?? "").trim();
+        const ttd = s[4] === true || /^(true|ya|sudah|1|✓|✔|ditandatangani)$/i.test(String(s[4] ?? "").trim());
+        if (reg && ttd) registerSelesai.add(reg);
+      }
       const mapped = rows
         .filter(r => Array.isArray(r) && String(r[0] ?? "").trim() !== "" && norm(r[11]).includes(targetNorm))
-        .map(r => ({
-          nomorRegister: String(r[0] ?? "").trim(),
-          tanggalRegistrasi: String(r[1] ?? "").trim(),
-          asalDinas: String(r[2] ?? "").trim(),
-          jenisPHD: String(r[5] ?? "").trim(),
-          judulProdukHukum: String(r[6] ?? "").trim(),
-          pemohon: String(r[7] ?? "").trim(),
-          nomorHP: String(r[8] ?? "").trim(),
-          status: String(r[10] ?? "").trim(),
-          peneliti: String(r[11] ?? "").trim(),
-          tanggalBerkasNaik: String(r[12] ?? "").trim()
-        }));
+        .map(r => {
+          const nomorRegister = String(r[0] ?? "").trim();
+          const status = registerSelesai.has(nomorRegister)
+            ? "SK SUDAH SELESAI"
+            : String(r[10] ?? "").trim();
+          return {
+            nomorRegister,
+            tanggalRegistrasi: String(r[1] ?? "").trim(),
+            asalDinas: String(r[2] ?? "").trim(),
+            jenisPHD: String(r[5] ?? "").trim(),
+            judulProdukHukum: String(r[6] ?? "").trim(),
+            pemohon: String(r[7] ?? "").trim(),
+            nomorHP: String(r[8] ?? "").trim(),
+            status,
+            peneliti: String(r[11] ?? "").trim(),
+            tanggalBerkasNaik: String(r[12] ?? "").trim()
+          };
+        });
       return jsonResponse({ success: true, data: mapped, total: mapped.length });
     } catch (error) {
       return errorResponse(error && error.message ? error.message : "Gagal mengambil daftar berkas peneliti.", 502);
