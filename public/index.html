@@ -298,35 +298,52 @@
     .suggestion span{display:block;font-size:12px;color:var(--muted);line-height:1.45}
     .suggestion .suggest-title{color:#2E2D2A;margin-top:3px}
     .empty-state{padding:18px 14px;color:var(--muted);font-size:13px;text-align:center}
-    .detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
-    .detail-header>div{min-width:0;flex:1 1 280px}
-    .detail-print-nota{flex:0 0 auto;align-self:flex-start;padding:10px 14px;background:var(--ink);color:#fff;border-radius:9px;font-size:12px;line-height:1.4;white-space:nowrap}
-    .detail-print-nota:hover{background:#333333}
-    .detail-print-nota:focus-visible{outline:3px solid rgba(217,72,15,.4);outline-offset:2px}
-    .register-chip{display:inline-block;background:var(--accent-soft);color:var(--accent-dark);font-weight:800;border-radius:8px;padding:7px 10px;font-size:13px}
-    .status-badge{display:inline-flex;background:#F2F1EE;color:var(--ink);padding:10px 13px;border-radius:9px;font-size:13px;font-weight:800;margin:12px 0 16px}
-    .detail-section{border:1px solid var(--line);border-radius:12px;margin-top:15px;overflow:hidden}
-    .detail-pair-grid{display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:12px;margin-top:15px}
-    .detail-pair-grid .detail-section{margin-top:0}
-    .detail-section h3{font-size:12px;letter-spacing:.7px;color:#44423D;background:#F7F5F1;margin:0;padding:11px 14px}
-    .detail-rows{padding:3px 14px}
-    .detail-row{display:grid;grid-template-columns:minmax(135px, .8fr) 1.5fr;gap:12px;padding:11px 0;border-bottom:1px solid #F0EDE7;font-size:13px}
-    .detail-row:last-child{border-bottom:0}
-    .detail-label{color:var(--muted)}
-    .detail-value{font-weight:600;overflow-wrap:anywhere}
+    .detail-topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+    .btn-back-clear{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#0f2957;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s ease,border-color .15s ease;white-space:nowrap}
+    .btn-back-clear:hover{background:#eaf1ff;border-color:#173f8a;color:#0f2957}
+    .detail-top-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .detail-print-nota,.detail-print-map{padding:9px 14px;border-radius:10px;font-size:12.5px;font-weight:700;line-height:1.35;white-space:nowrap;border:0;text-decoration:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+    .detail-print-nota{background:#1f2937;color:#fff}
+    .detail-print-nota:hover{background:#374151}
+    .detail-print-map{background:#173f8a;color:#fff}
+    .detail-print-map:hover{background:#12336f}
+    .detail-print-nota:focus-visible,.detail-print-map:focus-visible,.btn-back-clear:focus-visible{outline:3px solid rgba(23,63,138,.35);outline-offset:2px}
+    .detail-hero{border:1px solid #e2e8f0;border-left:5px solid #cbd5e1;border-radius:12px;padding:16px 18px;background:#fffdfb;display:grid;gap:10px}
+    .detail-hero.hero-proses{border-left-color:#ea580c}
+    .detail-hero.hero-teliti{border-left-color:#6d28d9}
+    .detail-hero.hero-naik{border-left-color:#d97706}
+    .detail-hero.hero-selesai{border-left-color:#15803d}
+    .detail-hero-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+    .detail-hero-badges{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .register-chip{display:inline-flex;align-items:center;background:#eaf1ff;color:#173f8a;font-weight:800;border-radius:8px;padding:5px 11px;font-size:12px}
+    .status-badge{display:inline-flex;align-items:center;gap:6px;background:#F2F1EE;color:var(--ink);padding:5px 12px;border-radius:999px;font-size:11.5px;font-weight:800;margin:0}
+    .status-badge::before{content:"";width:7px;height:7px;border-radius:999px;background:currentColor;flex:0 0 auto}
+    .detail-hero-date{font-size:12px;font-weight:600;color:#64748b;white-space:nowrap}
+    .detail-hero-title{margin:0;font-size:15.5px;font-weight:800;color:#0f172a;line-height:1.45;overflow-wrap:anywhere}
+    .detail-section{border:1px solid var(--line);border-radius:12px;margin-top:14px;overflow:hidden;background:#fff}
+    .detail-section h3{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#44423D;background:#F7F5F1;margin:0;padding:10px 16px;border-bottom:1px solid #ece8e0}
+    .detail-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .detail-info-cell{padding:12px 16px;border-bottom:1px solid #f0ede7;border-right:1px solid #f0ede7}
+    .detail-info-cell:nth-child(2n){border-right:0}
+    .detail-info-cell.full{grid-column:1/-1;border-right:0;border-bottom:0}
+    .detail-info-cell small{display:block;font-size:11px;font-weight:600;color:#78716c;margin-bottom:3px}
+    .detail-info-cell span{font-size:13px;font-weight:700;color:#1f1e1c;overflow-wrap:anywhere}
+    .detail-pair-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+    .detail-pair-grid .detail-section{margin-top:0;display:flex;flex-direction:column}
+    .person-body{padding:12px 16px;display:grid;gap:6px}
+    .person-name{font-size:14px;font-weight:800;color:#0f172a;overflow-wrap:anywhere}
+    .person-phone{font-size:13px;font-weight:600;color:#475569;overflow-wrap:anywhere}
     .contact-actions{display:flex;gap:8px;padding:10px 14px 12px;border-top:1px solid #F0EDE7;background:#FAF9F7;margin-top:auto}
     .contact-actions .button{flex:1;min-width:0;padding:8px 10px;font-size:12px;font-weight:700;border-radius:8px;text-align:center;text-decoration:none;white-space:nowrap}
-    .detail-pair-grid .detail-section{margin-top:0;display:flex;flex-direction:column}
     .footer{text-align:center;color:#8A867E;font-size:11.5px;margin-top:20px}
     .honeypot{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
     [hidden]{display:none!important}
-    .detail-status-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0 20px}
-    .status-date-chip{display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:8px;background:#fff3cd;color:#925900;border:1px solid #f2d28b;font-size:12px;font-weight:800}
+    .status-date-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:8px;background:#fff3cd;color:#925900;border:1px solid #f2d28b;font-size:11.5px;font-weight:700}
     .status-date-chip[hidden]{display:none!important}
-    .status-badge.status-naik{background:#f59e0b;color:#ffffff;border:1px solid #d97706}
-    .status-badge.status-proses{background:#dbeafe;color:#1e40af}
-    .status-badge.status-teliti{background:#ede9fe;color:#6d28d9}
-    .status-badge.status-selesai{background:#dcfce7;color:#166534}
+    .status-badge.status-naik{background:#fef3c7;color:#b45309;border:1px solid #fcd34d}
+    .status-badge.status-proses{background:#ffedd5;color:#c2410c;border:1px solid #fdba74}
+    .status-badge.status-teliti{background:#ede9fe;color:#6d28d9;border:1px solid #ddd6fe}
+    .status-badge.status-selesai{background:#dcfce7;color:#166534;border:1px solid #86efac}
     #adminLoginDialog{width:min(420px,calc(100% - 28px));padding:0;border:1px solid var(--line);border-radius:18px;color:var(--ink);box-shadow:0 24px 70px rgba(26,26,26,.2)}
     #adminLoginDialog::backdrop{background:rgba(26,26,26,.5);backdrop-filter:blur(3px)}
     .admin-login-card{padding:27px}
@@ -359,9 +376,11 @@
       .form-grid{grid-template-columns:1fr}
       .field.full{grid-column:auto}
       .form-actions button{flex:1}
-      .detail-row{grid-template-columns:1fr;gap:3px}
-      .detail-header>div{flex-basis:100%}
-      .detail-print-nota{width:100%;margin-top:2px}
+      .detail-info-grid,.detail-pair-grid{grid-template-columns:1fr}
+      .detail-info-cell{border-right:0}
+      .detail-info-cell.full{border-bottom:0}
+      .detail-top-actions{width:100%}
+      .detail-print-nota,.detail-print-map{flex:1;justify-content:center}
       .steps-guide{font-size:12px;gap:8px 12px}
       .step-dot{display:none}
       .admin-login-card{padding:22px}
@@ -517,56 +536,43 @@
     </section>
 
     <section id="detailView" class="panel" hidden>
-      <button type="button" class="back-link" id="backToSearchBtn">← KEMBALI KE PENCARIAN</button>
-      <div class="detail-header">
-        <div>
-          <h2 class="view-title">DETAIL STATUS PERMOHONAN</h2>
-          <span class="register-chip" id="detailRegisterChip">NOMOR REGISTER</span>
+      <div class="detail-topbar">
+        <button type="button" class="btn-back-clear" id="backToSearchBtn">← Kembali ke Pencarian</button>
+        <div class="detail-top-actions">
+          <a id="printNotaDinasBtn" class="detail-print-nota" target="_blank" rel="noopener noreferrer" hidden>📄 Cetak Nota Dinas</a>
+          <button type="button" id="printMapBtn" class="detail-print-map" hidden>🖨 Cetak Lembar Map</button>
         </div>
-        <a id="printNotaDinasBtn" class="button detail-print-nota" target="_blank" rel="noopener noreferrer" hidden>📄 CETAK NOTA DINAS</a>
       </div>
-      <div class="detail-status-row">
-  <div class="status-badge" id="detailStatus">
-    STATUS PERMOHONAN
-  </div>
 
-  <div class="status-date-chip" id="detailNaikDate" hidden>
-    📅 <span id="detailNaikDateText"></span>
-  </div>
-</div>
-        <h3>INFORMASI REGISTRASI</h3>
-        <div class="detail-rows" id="detailRegistration"></div>
+      <div class="detail-hero" id="detailHeroCard">
+        <div class="detail-hero-head">
+          <div class="detail-hero-badges">
+            <span class="register-chip" id="detailRegisterChip">NOMOR REGISTER</span>
+            <span class="status-badge" id="detailStatus">STATUS PERMOHONAN</span>
+            <span class="status-date-chip" id="detailNaikDate" hidden>📅 <span id="detailNaikDateText"></span></span>
+          </div>
+          <span class="detail-hero-date" id="detailRegisterDate"></span>
+        </div>
+        <h2 class="detail-hero-title" id="detailHeroTitle">—</h2>
       </div>
+
+      <div class="detail-section">
+        <h3>Informasi Registrasi</h3>
+        <div class="detail-info-grid" id="detailRegistration"></div>
+      </div>
+
       <div class="detail-pair-grid">
         <div class="detail-section">
-          <h3>INFORMASI PENELITI</h3>
-          <div class="detail-rows" id="detailResearcher"></div>
+          <h3>Informasi Peneliti</h3>
+          <div class="person-body" id="detailResearcher"></div>
           <div id="researcherContactActions" class="contact-actions" hidden></div>
         </div>
         <div class="detail-section">
-          <h3>INFORMASI PEMOHON</h3>
-          <div class="detail-rows" id="detailApplicant"></div>
+          <h3>Informasi Pemohon</h3>
+          <div class="person-body" id="detailApplicant"></div>
           <div id="applicantContactActions" class="contact-actions" hidden></div>
         </div>
       </div>
-      <button
-  type="button"
-  id="printMapBtn"
-  hidden
-  style="
-    width:100%;
-    margin-top:12px;
-    padding:14px;
-    border:0;
-    border-radius:8px;
-    background:#173f8a;
-    color:white;
-    font-weight:700;
-    font-size:13px;
-    cursor:pointer;
-  ">
-  🖨 CETAK LEMBAR DEPAN MAP
-</button>
     </section>
   </main>
 
@@ -703,36 +709,46 @@
 
       {
   const statusEl = document.getElementById('detailStatus');
+  const heroCard = document.getElementById('detailHeroCard');
+  const heroDate = document.getElementById('detailRegisterDate');
+  const heroTitle = document.getElementById('detailHeroTitle');
   const tanggalNaikEl = document.getElementById('detailNaikDate');
   const tanggalNaikTextEl = document.getElementById('detailNaikDateText');
 
   const status = String(item.status || 'STATUS BELUM TERSEDIA').trim();
 
   statusEl.textContent = status;
+  if (heroDate) {
+    const tglReg = String(item.tanggalRegistrasi || '').trim();
+    heroDate.textContent = tglReg ? ('📅 ' + tglReg) : '';
+  }
+  if (heroTitle) {
+    heroTitle.textContent = String(item.judulProdukHukum || 'Judul belum tersedia').trim();
+  }
 
-  statusEl.classList.remove(
-    'status-naik',
-    'status-proses',
-    'status-teliti',
-    'status-selesai'
-  );
+  statusEl.classList.remove('status-naik', 'status-proses', 'status-teliti', 'status-selesai');
+  if (heroCard) heroCard.classList.remove('hero-naik', 'hero-proses', 'hero-teliti', 'hero-selesai');
 
   const statusNaik = /^NAIK KE ASISTEN\s+(I|II|III)\b/i.test(status);
 
   if (statusNaik) {
     statusEl.classList.add('status-naik');
+    if (heroCard) heroCard.classList.add('hero-naik');
   } else if (status === 'SELESAI DITELITI') {
     statusEl.classList.add('status-teliti');
+    if (heroCard) heroCard.classList.add('hero-teliti');
   } else if (status === 'SK SUDAH SELESAI') {
     statusEl.classList.add('status-selesai');
+    if (heroCard) heroCard.classList.add('hero-selesai');
   } else if (status === 'DALAM PROSES KOREKSI') {
     statusEl.classList.add('status-proses');
+    if (heroCard) heroCard.classList.add('hero-proses');
   }
 
   const tanggalNaik = String(item.tanggalBerkasNaik || '').trim();
-
-  const statusSelesaiDiteliti = status === 'SELESAI DITELITI'; if ((statusNaik || statusSelesaiDiteliti) && tanggalNaik) {
-    tanggalNaikTextEl.textContent = (statusSelesaiDiteliti ? 'Tanggal Selesai Diteliti: ' : 'Tanggal Berkas Naik: ') + tanggalNaik;
+  const statusSelesaiDiteliti = status === 'SELESAI DITELITI';
+  if ((statusNaik || statusSelesaiDiteliti) && tanggalNaik) {
+    tanggalNaikTextEl.textContent = (statusSelesaiDiteliti ? 'Selesai Diteliti: ' : 'Berkas Naik: ') + tanggalNaik;
     tanggalNaikEl.hidden = false;
   } else {
     tanggalNaikTextEl.textContent = '';
@@ -741,15 +757,22 @@
 }
       const registration = document.getElementById('detailRegistration');
       registration.replaceChildren();
-      setRow(registration,'Nomor Register',item.nomorRegister);
-      setRow(registration,'Tanggal Registrasi',item.tanggalRegistrasi);
-      setRow(registration,'Asal Dinas',item.asalDinas);
-      setRow(registration,'Jenis Produk Hukum',item.jenisPHD);
+      function addInfoCell(container, label, value, isFull) {
+        const cell = document.createElement('div');
+        cell.className = 'detail-info-cell' + (isFull ? ' full' : '');
+        const sm = document.createElement('small');
+        sm.textContent = label;
+        const sp = document.createElement('span');
+        sp.textContent = value || '—';
+        cell.append(sm, sp);
+        container.appendChild(cell);
+      }
+      addInfoCell(registration, 'Asal Dinas', item.asalDinas, false);
+      addInfoCell(registration, 'Jenis Produk Hukum', item.jenisPHD, false);
       const noSurat = String(item.nomorSurat || '').trim();
       const tglSurat = String(item.tanggalSurat || '').trim();
-      const noDanTglSurat = (noSurat && tglSurat) ? `${noSurat} (${tglSurat})` : (noSurat || tglSurat || '-');
-      setRow(registration,'No. Surat & Tanggal',noDanTglSurat);
-      setRow(registration,'Judul Produk Hukum',item.judulProdukHukum);
+      const noDanTglSurat = (noSurat && tglSurat) ? `${noSurat} (${tglSurat})` : (noSurat || tglSurat || '—');
+      addInfoCell(registration, 'Nomor Surat & Tanggal', noDanTglSurat, true);
       function normalisasiNomorTel(raw, fallbackWa) {
         let digits = String(fallbackWa || raw || '').replace(/\D/g, '');
         if (digits.startsWith('00')) digits = digits.slice(2);
@@ -782,26 +805,32 @@
         }
       }
 
+      function isiKartuKontak(container, nama, telepon) {
+        if (!container) return;
+        container.replaceChildren();
+        const nm = document.createElement('div');
+        nm.className = 'person-name';
+        nm.textContent = nama || '—';
+        const ph = document.createElement('div');
+        ph.className = 'person-phone';
+        ph.textContent = telepon ? ('📞 ' + telepon) : 'Nomor belum tersedia';
+        container.append(nm, ph);
+      }
+
       // INFORMASI PEMOHON
       const applicant = document.getElementById('detailApplicant');
       const kontakPemohonAsli = String(item.nomorHPPemohon || item.nomorHP || '').trim();
       const nomorTelPemohon = normalisasiNomorTel(kontakPemohonAsli, '');
       const nomorPemohonTampil = kontakPemohonAsli.replace(/\D/g, '') || nomorTelPemohon;
-      if (applicant) {
-        applicant.replaceChildren();
-        setRow(applicant,'Nama Pemohon',item.pemohon || '-');
-        setRow(applicant,'Nomor Telepon Pemohon',nomorPemohonTampil || '-');
-      }
+      isiKartuKontak(applicant, item.pemohon || '—', nomorPemohonTampil);
       isiTombolKontak('applicantContactActions', nomorTelPemohon);
 
       // INFORMASI PENELITI DAN NOMOR KONTAK
       const researcher = document.getElementById('detailResearcher');
-      researcher.replaceChildren();
       const kontakAsli = String(item.kontakPeneliti || '').trim();
       const nomorTel = normalisasiNomorTel(kontakAsli, item.kontakPenelitiWa);
       const nomorTampil = kontakAsli.replace(/\D/g, '') || nomorTel;
-      setRow(researcher, 'Nama Peneliti', item.peneliti || 'Belum ditentukan');
-      setRow(researcher, 'Nomor Telepon Peneliti', nomorTampil || 'Belum tersedia');
+      isiKartuKontak(researcher, item.peneliti || 'Belum ditentukan', nomorTampil);
       isiTombolKontak('researcherContactActions', nomorTel);
 
       // CETAK LEMBAR DEPAN MAP terbuka untuk semua pengunjung Monitoring.
