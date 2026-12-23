@@ -1323,6 +1323,56 @@ button:disabled {opacity:.55;cursor:wait;}
   .monitor-sk-table .monitor-actions { gap: 3px !important; }
   .monitor-sk-table .monitor-actions button { padding: 4px 5px !important; font-size: 9px !important; }
 
+  /* Pembeda visual jelas antara NOMOR SK dan NOMOR REGISTER */
+  .monitor-sk-table { width: 1255px !important; min-width: 1255px !important; }
+  .monitor-sk-table thead th.col-nomor-sk {
+    background: #1d4ed8 !important;
+    color: #fff !important;
+    border-color: #1e40af !important;
+  }
+  .monitor-sk-table thead th.col-nomor-reg {
+    background: #b45309 !important;
+    color: #fff !important;
+    border-color: #92400e !important;
+  }
+  .monitor-sk-table td.col-nomor-sk {
+    background: #eef4ff !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    padding: 5px 4px !important;
+  }
+  .monitor-sk-table td.col-nomor-reg {
+    background: #fffbeb !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    padding: 5px 4px !important;
+  }
+  .monitor-sk-table th.sep-after-tgl,
+  .monitor-sk-table td.sep-after-tgl {
+    border-right: 2px solid #94a3b8 !important;
+  }
+  .badge-nomor-sk {
+    display: inline-block;
+    background: #1d4ed8;
+    color: #fff;
+    font: 800 12px/1.2 Tahoma, "Segoe UI", Arial, sans-serif;
+    padding: 3px 7px;
+    border-radius: 5px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .badge-nomor-reg {
+    display: inline-block;
+    background: #fff;
+    color: #9a3412;
+    border: 1px solid #fdba74;
+    font: 700 10.5px/1.2 Tahoma, "Segoe UI", Arial, sans-serif;
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+
   table { border-collapse: collapse; }
   th, td { border-color: #808080; }
 
@@ -1463,6 +1513,38 @@ button:disabled {opacity:.55;cursor:wait;}
   .monitor-summary-unsigned { color: #1e40af; }
   .monitor-summary-booked { color: #92400e; }
   .monitor-summary-empty { color: #475569; }
+
+  /* Tombol pintasan samar menuju baris paling bawah (kiri atas, opacity 50%) */
+  .btn-scroll-bottom-ghost {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 950;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px !important;
+    width: auto !important;
+    margin: 0 !important;
+    border: 1px solid #64748b !important;
+    border-radius: 6px !important;
+    background: #1e293b !important;
+    color: #ffffff !important;
+    font: 700 11px/1.2 Tahoma, "Segoe UI", Arial, sans-serif !important;
+    opacity: 0.5;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .25);
+    transition: opacity .15s ease, transform .12s ease;
+  }
+  .btn-scroll-bottom-ghost:hover,
+  .btn-scroll-bottom-ghost:focus-visible {
+    opacity: 0.95;
+    transform: translateY(1px);
+  }
+  @media print {
+    .btn-scroll-bottom-ghost { display: none !important; }
+  }
+
 </style>
 </head>
 
@@ -2212,5 +2294,25 @@ document.addEventListener('click', function(event) {
 <script src="/admin/renderer.js"></script>
 <script src="/admin/reset.js"></script>
 
+
+  <button type="button" id="btnPintasanBawah" class="btn-scroll-bottom-ghost" title="Loncat ke baris paling bawah" aria-label="Menuju baris paling bawah">↓ Bawah</button>
+  <script>
+    (function () {
+      const btn = document.getElementById('btnPintasanBawah');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        const wraps = Array.from(document.querySelectorAll('.monitor-table-wrap')).filter(function (el) {
+          return el.offsetParent !== null && el.scrollHeight > el.clientHeight + 20;
+        });
+        if (wraps.length) {
+          const target = wraps[wraps.length - 1];
+          target.scrollTo({ top: target.scrollHeight, behavior: 'smooth' });
+          target.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        } else {
+          window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

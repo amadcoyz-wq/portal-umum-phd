@@ -742,7 +742,7 @@ function renderMonitoringSK() {
       table.className = 'monitor-sk-table';
 
       const colgroup = document.createElement('colgroup');
-      [60, 100, 90, 155, 230, 120, 135, 145, 180].forEach(width => {
+      [78, 100, 112, 155, 230, 120, 135, 145, 180].forEach(width => {
         const col = document.createElement('col');
         col.style.width = width + 'px';
         colgroup.appendChild(col);
@@ -779,8 +779,11 @@ function renderMonitoringSK() {
         ['STATUS'],
         ['TANDA', 'TANGAN'],
         ['CATATAN']
-      ].forEach(lines => {
+      ].forEach((lines, colIdx) => {
         const th = document.createElement('th');
+        if (colIdx === 0) th.className = 'col-nomor-sk';
+        if (colIdx === 1) th.className = 'sep-after-tgl';
+        if (colIdx === 2) th.className = 'col-nomor-reg';
         lines.forEach((line, index) => {
           if (index > 0) th.appendChild(document.createElement('br'));
           th.appendChild(document.createTextNode(line));
@@ -848,10 +851,30 @@ function renderMonitoringSK() {
         values.forEach((value, index) => {
           const td = document.createElement('td');
           td.dataset.label = labels[index];
-          td.textContent = value || '';
-          if (!String(value || '').trim()) td.classList.add('is-empty');
-          if (index === 5) td.className = 'monitor-status ' + statusClass;
-          if (index === 7 && item.booking && item.booking[0]) td.title = 'Kode Booking: ' + String(item.booking[0]);
+          const textVal = String(value || '').trim();
+          if (index === 0) {
+            td.className = 'col-nomor-sk';
+            const badge = document.createElement('span');
+            badge.className = 'badge-nomor-sk';
+            badge.textContent = 'SK ' + textVal;
+            td.appendChild(badge);
+          } else if (index === 2) {
+            td.className = 'col-nomor-reg';
+            if (textVal) {
+              const badge = document.createElement('span');
+              badge.className = 'badge-nomor-reg';
+              badge.textContent = 'REG ' + textVal;
+              td.appendChild(badge);
+            } else {
+              td.classList.add('is-empty');
+            }
+          } else {
+            td.textContent = value || '';
+            if (!textVal) td.classList.add('is-empty');
+            if (index === 1) td.classList.add('sep-after-tgl');
+            if (index === 5) td.className = 'monitor-status ' + statusClass;
+            if (index === 7 && item.booking && item.booking[0]) td.title = 'Kode Booking: ' + String(item.booking[0]);
+          }
           tr.appendChild(td);
         });
 
