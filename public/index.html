@@ -385,6 +385,134 @@
       .step-dot{display:none}
       .admin-login-card{padding:22px}
     }
+
+    dialog.success-dialog {
+      width: min(460px, calc(100% - 28px));
+      padding: 0;
+      border: 1px solid #d5e0ee;
+      border-radius: 18px;
+      background: #fff;
+      color: #17243b;
+      box-shadow: 0 24px 64px rgba(13, 31, 60, .28);
+      overflow: hidden;
+    }
+    dialog.success-dialog::backdrop {
+      background: rgba(12, 28, 54, .56);
+      backdrop-filter: blur(3px);
+    }
+    .success-dialog-inner {
+      position: relative;
+      padding: 28px 24px 24px;
+      text-align: center;
+    }
+    .success-close-x {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 18px;
+      line-height: 1;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .success-close-x:hover {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #b91c1c;
+    }
+    .success-dialog-inner .success-icon {
+      margin: 0 auto 12px;
+      width: 52px;
+      height: 52px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #15803d;
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+      font-weight: 800;
+    }
+    .success-dialog-inner h2 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      color: #166534;
+      letter-spacing: .01em;
+    }
+    .success-dialog-sub {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: #64748b;
+    }
+    .success-reg-box {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: 170px;
+      padding: 12px 26px;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+      background: #f0f6ff;
+      border: 1.5px solid #bfdbfe;
+    }
+    .success-reg-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      color: #1e40af;
+      text-transform: uppercase;
+    }
+    .success-reg-box .register-number {
+      margin: 0;
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1.05;
+      color: #0f2957;
+    }
+    .success-hint {
+      margin: 0 0 18px;
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.45;
+    }
+    .success-actions-primary,
+    .success-actions-secondary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .success-actions-primary { margin-bottom: 8px; }
+    .success-actions-primary button,
+    .success-actions-secondary button {
+      width: 100%;
+      padding: 10px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .btn-success-print { background: #173f8a; color: #fff; border: 0; }
+    .btn-success-print:hover { background: #112d66; }
+    .btn-success-again { background: #15803d; color: #fff; border: 0; }
+    .btn-success-again:hover { background: #166534; }
+    .btn-success-outline {
+      background: #f8fafc;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+    .btn-success-outline:hover { background: #edf2f7; }
+    @media (max-width: 460px) {
+      .success-actions-primary,
+      .success-actions-secondary { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -508,20 +636,27 @@
       </form>
     </section>
 
-    <section id="successView" class="panel" hidden>
-      <div class="success-box">
+    <dialog id="successDialog" class="success-dialog" aria-labelledby="successDialogTitle">
+      <div class="success-dialog-inner">
+        <button type="button" id="successCloseBtn" class="success-close-x" aria-label="Tutup pop-up">×</button>
         <div class="success-icon" aria-hidden="true">✓</div>
-        <h2>PERMOHONAN BERHASIL DIREGISTER</h2>
-        <p>Permohonan Anda telah tersimpan pada sistem.</p>
-        <div class="register-number" id="successRegister">—</div>
-        <p>Nomor register di atas dapat digunakan untuk mencari permohonan pada menu Monitoring Permohonan.</p>
-        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px">
-          <button type="button" id="successPrintMapBtn" style="background:#173f8a;color:#fff">🖨 CETAK LEMBAR DEPAN MAP</button>
-          <button type="button" id="successGoMonitor">CEK STATUS PERMOHONAN</button>
-          <button type="button" class="secondary" id="successGoHome">HALAMAN UTAMA</button>
+        <h2 id="successDialogTitle">PERMOHONAN BERHASIL DIREGISTER</h2>
+        <p class="success-dialog-sub">Permohonan Anda telah tersimpan pada sistem.</p>
+        <div class="success-reg-box">
+          <span class="success-reg-label">Nomor Register</span>
+          <div class="register-number" id="successRegister">—</div>
+        </div>
+        <p class="success-hint">Simpan nomor register di atas untuk memantau status atau mencetak lembar depan map.</p>
+        <div class="success-actions-primary">
+          <button type="button" id="successPrintMapBtn" class="btn-success-print">🖨 Cetak Lembar Map</button>
+          <button type="button" id="successSendAgainBtn" class="btn-success-again">+ Kirim Berkas Lain</button>
+        </div>
+        <div class="success-actions-secondary">
+          <button type="button" id="successGoMonitor" class="btn-success-outline">Cek Status</button>
+          <button type="button" id="successGoHome" class="btn-success-outline">Halaman Utama</button>
         </div>
       </div>
-    </section>
+    </dialog>
 
     <section id="monitorView" class="panel" hidden>
       <button type="button" class="back-link" id="backHomeFromMonitor">← KEMBALI KE HALAMAN UTAMA</button>
@@ -577,7 +712,7 @@
   </main>
 
   <script>
-    const views = ['homeView','formView','successView','monitorView','detailView'];
+    const views = ['homeView','formView','monitorView','detailView'];
     let currentSearchTerm = '';
     let searchTimer = null;
     let searchSequence = 0;
@@ -922,8 +1057,20 @@
       else loadSuggestions();
       setTimeout(() => input.focus(), 100);
     });
-    document.getElementById('successGoHome').addEventListener('click', () => showView('homeView'));
+    const successDialog = document.getElementById('successDialog');
+    function tutupSuccessDialog() {
+      if (successDialog && successDialog.open) successDialog.close();
+      const firstField = document.getElementById('asalDinas');
+      if (firstField) setTimeout(() => firstField.focus(), 60);
+    }
+    document.getElementById('successCloseBtn').addEventListener('click', tutupSuccessDialog);
+    document.getElementById('successSendAgainBtn').addEventListener('click', tutupSuccessDialog);
+    document.getElementById('successGoHome').addEventListener('click', () => {
+      if (successDialog && successDialog.open) successDialog.close();
+      showView('homeView');
+    });
     document.getElementById('successGoMonitor').addEventListener('click', () => {
+      if (successDialog && successDialog.open) successDialog.close();
       currentSearchTerm = document.getElementById('successRegister').textContent;
       document.getElementById('publicSearchInput').value = currentSearchTerm;
       showView('monitorView');
@@ -971,7 +1118,7 @@
         document.getElementById('successRegister').textContent = result.nomorRegister;
         currentSearchTerm = String(result.nomorRegister);
         form.reset();
-        showView('successView');
+        if (successDialog && typeof successDialog.showModal === 'function') { successDialog.showModal(); }
       } catch (error) {
         showMessage(error && error.message ? error.message : 'Terjadi kesalahan saat mengirim permohonan.', 'error');
       } finally {
