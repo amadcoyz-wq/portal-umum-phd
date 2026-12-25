@@ -536,8 +536,25 @@
       .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 720px) {
-      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .toolbar-controls { grid-template-columns: 1fr; }
+      /* Sembunyikan kartu KPI besar di ponsel agar tidak penuh (angka sudah ada di tombol filter) */
+      .kpi-grid { display: none; }
+      .control-panel { padding: 12px; gap: 8px; }
+      .toolbar-panel { padding: 12px; gap: 10px; }
+      .toolbar-section-hint { display: none; }
+      /* Jadikan tombol filter status 1 baris geser ke samping (swipe) */
+      .filter-tray {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        gap: 6px;
+        padding: 6px;
+      }
+      .filter-tray::-webkit-scrollbar { display: none; }
+      .filter-tray .pill { flex: 0 0 auto; white-space: nowrap; font-size: 12.5px; padding: 6px 10px; }
+      .wa-backup-bar { padding: 8px 10px; font-size: 12.5px; gap: 8px; }
+      .toolbar-controls { grid-template-columns: 1fr; gap: 10px; }
       .item-card { grid-template-columns: 1fr; gap: 10px; }
       .item-actions {
         padding-left: 0;
