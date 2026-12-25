@@ -536,15 +536,25 @@
       .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
     @media (max-width: 720px) {
+      html, body { max-width: 100%; overflow-x: hidden; }
+      main, .container, .wrap, .panel, .control-panel, .toolbar-panel, .toolbar-section, .item-list, .item-card {
+        max-width: 100%;
+        min-width: 0;
+      }
       /* Sembunyikan kartu KPI besar di ponsel agar tidak penuh (angka sudah ada di tombol filter) */
       .kpi-grid { display: none; }
       .control-panel { padding: 12px; gap: 8px; }
-      .toolbar-panel { padding: 12px; gap: 10px; }
+      .toolbar-panel { padding: 12px; gap: 10px; overflow: hidden; }
+      .toolbar-section { width: 100%; overflow: hidden; }
       .toolbar-section-hint { display: none; }
-      /* Jadikan tombol filter status 1 baris geser ke samping (swipe) */
+      /* Jadikan tombol filter status 1 baris geser ke samping di dalam layar */
       .filter-tray {
         display: flex;
         flex-wrap: nowrap;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
@@ -554,7 +564,8 @@
       .filter-tray::-webkit-scrollbar { display: none; }
       .filter-tray .pill { flex: 0 0 auto; white-space: nowrap; font-size: 12.5px; padding: 6px 10px; }
       .wa-backup-bar { padding: 8px 10px; font-size: 12.5px; gap: 8px; }
-      .toolbar-controls { grid-template-columns: 1fr; gap: 10px; }
+      .toolbar-controls { grid-template-columns: 1fr; gap: 10px; width: 100%; }
+      .toolbar-controls input, .toolbar-controls select { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
       .item-card { grid-template-columns: 1fr; gap: 10px; }
       .item-actions {
         padding-left: 0;
