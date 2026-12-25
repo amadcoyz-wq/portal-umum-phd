@@ -850,11 +850,11 @@
   const tanggalNaikEl = document.getElementById('detailNaikDate');
   const tanggalNaikTextEl = document.getElementById('detailNaikDateText');
 
-  const status = String(item.status || 'STATUS BELUM TERSEDIA').trim();
+  const status = String(item.status || item.info || 'STATUS BELUM TERSEDIA').trim();
 
   statusEl.textContent = status;
   if (heroDate) {
-    const tglReg = String(item.tanggalRegistrasi || '').trim();
+    const tglReg = String(item.tanggalRegistrasi || item.tanggalInput || '').trim();
     heroDate.textContent = tglReg ? ('📅 ' + tglReg) : '';
   }
   if (heroTitle) {

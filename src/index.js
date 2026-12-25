@@ -377,12 +377,14 @@ async function handleApiRequest(request, env, url) {
         item: {
           nomorRegister,
           tanggalInput: String(row[1] ?? "").trim(),
+          tanggalRegistrasi: String(row[1] ?? "").trim(),
           asalDinas: String(row[2] ?? "").trim(),
           tanggalSurat: String(row[3] ?? "").trim(),
           nomorSurat: String(row[4] ?? "").trim(),
           jenisPHD: String(row[5] ?? "").trim(),
           judulProdukHukum: String(row[6] ?? "").trim(),
           info,
+          status: info,
           peneliti: String(row[11] ?? "").trim(),
           tanggalBerkasNaik: String(row[12] ?? "").trim(),
           kontakPeneliti: String(row[14] ?? "").trim()
