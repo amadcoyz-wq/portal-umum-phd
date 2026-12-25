@@ -1,12 +1,11 @@
 /*
- * Reset Data Operasional — ADMIN WEB PHD
- * Pratinjau read-only dan eksekusi melalui backend Apps Script.
- * Worker memverifikasi sesi ADMIN sebelum setiap aksi.
+ * Reset Data & Tutup Buku 2026 — ADMIN WEB PHD
+ * Mendukung 3 mode: desember, aktif, dan total.
  */
 (() => {
   'use strict';
 
-  const PHRASE = 'RESET DATA OPERASIONAL';
+  const TAHUN_ARSIP = 2026;
   const dialog = document.getElementById('dialogResetDataOperasional');
   const openButton = document.getElementById('btnResetDataOperasional');
   const previewButton = document.getElementById('btnMuatPratinjauReset');
@@ -17,6 +16,13 @@
   const confirmWrap = document.getElementById('konfirmasiResetWrap');
   const confirmCheck = document.getElementById('chkKonfirmasiReset');
   const confirmText = document.getElementById('teksKonfirmasiReset');
+  const phraseLabel = document.getElementById('frasaKonfirmasiResetLabel');
+  const suffixWrap = document.getElementById('wrapAkhiranTahunReset');
+  const suffixCheck = document.getElementById('chkAkhiranTahunReset');
+  const extraWrap = document.getElementById('wrapTambahanRegReset');
+  const extraInput = document.getElementById('inputTambahanRegReset');
+  const extraBtn = document.getElementById('btnCekTambahanReg');
+  const extraResult = document.getElementById('hasilCekTambahanReg');
   const status = document.getElementById('pesanResetDataOperasional');
   const resultBox = document.getElementById('hasilResetDataOperasional');
 
@@ -25,6 +31,25 @@
   let latestPreview = null;
   let isBusy = false;
   let completed = false;
+
+  function getSelectedMode() {
+    const checked = dialog.querySelector('input[name="modeResetOperasional"]:checked');
+    return checked ? checked.value : 'desember';
+  }
+
+  function getRequiredPhrase() {
+    return getSelectedMode() === 'total' ? 'RESET DATA OPERASIONAL' : `TUTUP BUKU ${TAHUN_ARSIP}`;
+  }
+
+  function syncModeUI() {
+    const mode = getSelectedMode();
+    if (suffixWrap) suffixWrap.hidden = (mode === 'total');
+    if (extraWrap) extraWrap.hidden = (mode === 'total');
+    if (phraseLabel) phraseLabel.textContent = getRequiredPhrase();
+    if (confirmText) confirmText.value = '';
+    if (confirmCheck) confirmCheck.checked = false;
+    updateExecuteState();
+  }
 
   function setStatus(message, isError = false) {
     status.textContent = message || '';
@@ -36,13 +61,19 @@
     previewButton.disabled = value;
     executeButton.disabled = value || !canExecute();
     openButton.disabled = value;
+    dialog.querySelectorAll('input[name="modeResetOperasional"]').forEach(el => {
+      el.disabled = value;
+    });
+    if (suffixCheck) suffixCheck.disabled = value;
+    if (extraInput) extraInput.disabled = value;
+    if (extraBtn) extraBtn.disabled = value;
   }
 
   function canExecute() {
     return !!latestPreview &&
       Number(latestPreview.totalRecords || 0) > 0 &&
       confirmCheck.checked &&
-      confirmText.value.trim() === PHRASE &&
+      confirmText.value.trim() === getRequiredPhrase() &&
       !completed;
   }
 
@@ -59,10 +90,10 @@
 
   function renderPreview(result) {
     previewBox.replaceChildren();
-
+    const mode = result.mode || getSelectedMode();
     const items = Array.isArray(result.items) ? result.items : [];
     if (!items.length) {
-      previewBox.textContent = 'Backend tidak mengembalikan rincian tab. Reset tidak dapat dilanjutkan.';
+      previewBox.textContent = 'Backend tidak mengembalikan rincian tab. Proses tidak dapat dilanjutkan.';
       latestPreview = null;
       confirmWrap.hidden = true;
       updateExecuteState();
@@ -72,173 +103,160 @@
     const table = document.createElement('table');
     table.id = 'tabelPratinjauReset';
     const thead = document.createElement('thead');
-    const headerRow = document.createElement('tr');
-    headerRow.append(
+    const hr = document.createElement('tr');
+    hr.append(
       makeCell('th', 'Tab spreadsheet', true),
-      makeCell('th', 'Jumlah rekaman', true)
+      makeCell('th', 'Jumlah saat ini', true),
+      makeCell('th', 'Keterangan', true)
     );
-    thead.append(headerRow);
+    thead.append(hr);
+    table.append(thead);
+
     const tbody = document.createElement('tbody');
-
     items.forEach(item => {
-      const row = document.createElement('tr');
-      row.append(
-        makeCell('td', item.sheet),
-        makeCell('td', Number(item.records || 0).toLocaleString('id-ID'))
+      const tr = document.createElement('tr');
+      let ket = 'Dikosongkan';
+      if (item.name === 'PERMOHONAN KOREKSI' && mode !== 'total') {
+        ket = `Simpan ${result.dipertahankan || 0} • Hapus ${result.dihapus || 0}`;
+      } else if (item.name === 'SK SELESAI' || item.name === 'SK SEKRETARIS DAERAH') {
+        ket = 'Dikosongkan (2027 mulai 1)';
+      }
+      tr.append(
+        makeCell('td', item.name || '-'),
+        makeCell('td', Number(item.count || 0)),
+        makeCell('td', ket)
       );
-      tbody.append(row);
+      tbody.append(tr);
     });
-
-    table.append(thead, tbody);
+    table.append(tbody);
     previewBox.append(table);
 
-    const total = document.createElement('p');
-    total.style.fontWeight = '700';
-    total.style.color = '#243047';
-    total.textContent = 'Total rekaman yang akan dikosongkan: ' +
-      Number(result.totalRecords || 0).toLocaleString('id-ID');
-    previewBox.append(total);
-
-    if (Number(result.totalRecords || 0) === 0) {
-      const empty = document.createElement('p');
-      empty.textContent = 'Tidak ada rekaman pada tiga tab operasional. Tidak diperlukan reset.';
-      previewBox.append(empty);
+    if (extraResult) {
+      extraResult.replaceChildren();
+      const details = Array.isArray(result.tambahanDetail) ? result.tambahanDetail : [];
+      details.forEach(d => {
+        const line = document.createElement('div');
+        line.style.padding = '5px 8px';
+        line.style.borderRadius = '6px';
+        if (!d.found) {
+          line.style.background = '#fef2f2';
+          line.style.color = '#b91c1c';
+          line.textContent = `Reg ${d.register}: tidak ditemukan di PERMOHONAN KOREKSI`;
+        } else if (d.selesaiAtauBatal) {
+          line.style.background = '#f0fdf4';
+          line.style.color = '#166534';
+          line.textContent = `Reg ${d.register} — ${d.status} (sudah selesai/batal${d.asalDinas ? ' • ' + d.asalDinas : ''})`;
+        } else {
+          line.style.background = '#eff6ff';
+          line.style.color = '#1e40af';
+          line.textContent = `Reg ${d.register} — ${d.status} (masih proses${d.asalDinas ? ' • ' + d.asalDinas : ''})`;
+        }
+        extraResult.append(line);
+      });
     }
 
-    latestPreview = {
-      counts: result.counts || {},
-      fingerprints: result.fingerprints || {},
-      totalRecords: Number(result.totalRecords || 0)
-    };
-    confirmWrap.hidden = latestPreview.totalRecords === 0;
-    confirmCheck.checked = false;
-    confirmText.value = '';
-    setStatus(result.message || 'Pratinjau berhasil dimuat. Periksa jumlah rekaman sebelum melanjutkan.');
+    latestPreview = result;
+    confirmWrap.hidden = Number(result.totalRecords || 0) < 1;
     updateExecuteState();
   }
 
   async function loadPreview() {
     if (isBusy) return;
-    latestPreview = null;
     completed = false;
     resultBox.hidden = true;
-    resultBox.replaceChildren();
-    confirmWrap.hidden = true;
-    confirmCheck.checked = false;
-    confirmText.value = '';
+    finishButton.hidden = true;
+    executeButton.hidden = false;
+    syncModeUI();
+    previewBox.textContent = 'Memuat pratinjau...';
     setStatus('');
-    previewBox.textContent = 'Mengambil jumlah rekaman dari spreadsheet...';
     setBusy(true);
-
     try {
-      const result = await window.api.pratinjauResetDataOperasional();
-      if (!result || result.success !== true) {
-        throw new Error(result && result.message ? result.message : 'Pratinjau reset gagal dimuat.');
+      const tambahanRaw = extraInput ? extraInput.value.trim() : '';
+      const res = await window.api('pratinjauResetDataOperasional', {
+        mode: getSelectedMode(),
+        tahunArsip: TAHUN_ARSIP,
+        tambahanRegister: tambahanRaw
+      });
+      if (!res || res.success !== true) {
+        throw new Error((res && res.message) || 'Gagal memuat pratinjau.');
       }
-      renderPreview(result);
-    } catch (error) {
-      previewBox.textContent = 'Pratinjau gagal dimuat. Tidak ada data yang diubah.';
-      const detail = error && error.message ? error.message : 'Terjadi kesalahan saat memuat pratinjau.';
-      setStatus('PENYEBAB: ' + detail, true);
-      console.error('[ADMIN RESET] Gagal memuat pratinjau:', error);
+      renderPreview(res);
+      setStatus(res.message || 'Pratinjau berhasil dimuat.');
+    } catch (err) {
+      latestPreview = null;
+      confirmWrap.hidden = true;
+      previewBox.textContent = 'Pratinjau gagal dimuat.';
+      setStatus(err && err.message ? err.message : 'Gagal memuat pratinjau.', true);
     } finally {
       setBusy(false);
-      updateExecuteState();
     }
-  }
-
-  function showSuccess(result) {
-    completed = true;
-    confirmWrap.hidden = true;
-    previewButton.disabled = true;
-    executeButton.hidden = true;
-    cancelButton.hidden = true;
-    finishButton.hidden = false;
-    resultBox.hidden = false;
-    resultBox.replaceChildren();
-
-    const title = document.createElement('strong');
-    title.textContent = 'Reset data operasional berhasil.';
-    resultBox.append(title);
-
-    const summary = document.createElement('p');
-    summary.style.margin = '8px 0';
-    const counts = result.deletedCounts || {};
-    summary.textContent = Object.entries(counts)
-      .map(([name, count]) => name + ': ' + Number(count || 0).toLocaleString('id-ID') + ' rekaman')
-      .join(' • ');
-    resultBox.append(summary);
-
-    const backup = document.createElement('p');
-    backup.style.margin = '8px 0';
-    backup.append(document.createTextNode('Backup spreadsheet: '));
-    if (result.backupUrl) {
-      const link = document.createElement('a');
-      link.href = result.backupUrl;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = result.backupName || 'Buka backup';
-      backup.append(link);
-    } else {
-      backup.append(document.createTextNode(result.backupName || 'Backup dibuat.'));
-    }
-    resultBox.append(backup);
-
-    const note = document.createElement('p');
-    note.style.margin = '8px 0 0';
-    note.textContent = 'Nomor register berikutnya kembali ke 1. Baseline penomoran resmi SK yang tersimpan dalam konfigurasi tidak diubah.';
-    resultBox.append(note);
-    setStatus(result.message || 'Backup berhasil dibuat dan data operasional telah dikosongkan.');
   }
 
   async function executeReset() {
-    if (!canExecute() || isBusy) return;
-
-    const ok = window.confirm(
-      'Konfirmasi terakhir: seluruh rekaman pada PERMOHONAN KOREKSI, BOOKING TANGGAL, dan SK SELESAI akan dikosongkan. Backup dibuat terlebih dahulu. Lanjutkan?'
-    );
-    if (!ok) return;
-
+    if (isBusy || !canExecute()) return;
     setBusy(true);
-    setStatus('Membuat backup spreadsheet dan menyiapkan reset. Jangan tutup halaman...');
-    executeButton.textContent = 'MEMPROSES...';
-
+    setStatus('Membuat backup penuh di Google Drive dan memproses data...');
     try {
-      const result = await window.api.resetDataOperasional({
+      const res = await window.api('resetDataOperasional', {
+        mode: getSelectedMode(),
+        tahunArsip: TAHUN_ARSIP,
+        tambahAkhiranTahun: suffixCheck ? suffixCheck.checked : true,
+        tambahanRegister: extraInput ? extraInput.value.trim() : '',
         confirmationPhrase: confirmText.value.trim(),
         expectedCounts: latestPreview.counts,
         expectedFingerprints: latestPreview.fingerprints
       });
-      if (!result || result.success !== true) {
-        throw new Error(result && result.message ? result.message : 'Reset data gagal.');
+      if (!res || res.success !== true) {
+        throw new Error((res && res.message) || 'Proses gagal.');
       }
-      showSuccess(result);
-    } catch (error) {
-      setStatus((error.message || 'Reset gagal.') + ' Tidak ada perubahan yang dilanjutkan apabila backup atau pemeriksaan gagal. Muat ulang pratinjau sebelum mencoba kembali.', true);
+      completed = true;
+      confirmWrap.hidden = true;
+      executeButton.hidden = true;
+      finishButton.hidden = false;
+      resultBox.replaceChildren();
+      const p = document.createElement('p');
+      p.style.margin = '0 0 8px';
+      p.textContent = res.message || 'Proses selesai.';
+      resultBox.append(p);
+      if (res.backupUrl) {
+        const a = document.createElement('a');
+        a.href = res.backupUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = `Buka Backup: ${res.backupName || 'Google Drive'}`;
+        resultBox.append(a);
+      }
+      resultBox.hidden = false;
+      setStatus('Selesai.');
+    } catch (err) {
+      setStatus(err && err.message ? err.message : 'Proses gagal.', true);
     } finally {
       setBusy(false);
-      executeButton.textContent = 'BUAT BACKUP & RESET';
-      updateExecuteState();
     }
   }
 
   openButton.addEventListener('click', () => {
     if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
     loadPreview();
   });
 
   previewButton.addEventListener('click', loadPreview);
+  if (extraBtn) extraBtn.addEventListener('click', loadPreview);
+  if (extraInput) {
+    extraInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        loadPreview();
+      }
+    });
+  }
   cancelButton.addEventListener('click', () => dialog.close());
+  finishButton.addEventListener('click', () => window.location.reload());
   executeButton.addEventListener('click', executeReset);
   confirmCheck.addEventListener('change', updateExecuteState);
   confirmText.addEventListener('input', updateExecuteState);
-
-  finishButton.addEventListener('click', () => {
-    dialog.close();
-    window.location.replace('/admin/');
-  });
-
-  dialog.addEventListener('click', event => {
-    if (event.target === dialog && !isBusy) dialog.close();
+  dialog.querySelectorAll('input[name="modeResetOperasional"]').forEach(el => {
+    el.addEventListener('change', loadPreview);
   });
 })();

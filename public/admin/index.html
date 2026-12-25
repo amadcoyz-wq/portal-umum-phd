@@ -2127,27 +2127,52 @@ button:disabled {opacity:.55;cursor:wait;}
 
 
 <dialog id="dialogResetDataOperasional" aria-labelledby="judulResetDataOperasional">
-  <h2 id="judulResetDataOperasional" style="margin:0 0 8px">Reset Data Operasional</h2>
+  <h2 id="judulResetDataOperasional" style="margin:0 0 8px">Reset Data &amp; Tutup Buku 2026</h2>
   <p style="color:#52647c;margin-top:0">
-    Fitur ini hanya tersedia untuk ADMIN. Sistem akan menampilkan jumlah rekaman terlebih dahulu.
-    Backup seluruh spreadsheet dibuat sebelum data operasional dikosongkan.
+    Fitur ini hanya tersedia untuk ADMIN. Sistem selalu membuat <strong>backup penuh</strong> di Google Drive sebelum mengubah atau menghapus data.
   </p>
 
-  <div class="reset-warning">
-    <strong>PERHATIAN — TINDAKAN INI MENGHAPUS DATA.</strong><br>
-    Data pada PERMOHONAN KOREKSI, BOOKING TANGGAL, dan SK SELESAI akan dikosongkan.
-    Tindakan tidak dapat dibatalkan dari aplikasi.
+  <div class="reset-safe" style="margin-bottom:12px">
+    <strong>Pilih mode tutup buku / reset:</strong>
+    <div style="display:grid;gap:8px;margin-top:8px">
+      <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;padding:8px 10px;border:1px solid #93c5fd;border-radius:8px;background:#eff6ff;font-weight:normal">
+        <input type="radio" name="modeResetOperasional" value="desember" checked style="width:16px;min-width:16px;margin-top:2px">
+        <span><strong>Pertahankan Permohonan Desember 2026</strong> (ringan &amp; direkomendasikan) — hanya simpan baris masuk Des 2026 beserta riwayatnya; data lama &amp; buku nomor SK dibersihkan.</span>
+      </label>
+      <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-weight:normal">
+        <input type="radio" name="modeResetOperasional" value="aktif" style="width:16px;min-width:16px;margin-top:2px">
+        <span><strong>Pertahankan Semua Berkas Belum Selesai</strong> — simpan semua permohonan 2026 yang belum <em>SK SUDAH SELESAI</em> atau <em>BATAL</em>.</span>
+      </label>
+      <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;padding:8px 10px;border:1px solid #fca5a5;border-radius:8px;background:#fef2f2;font-weight:normal">
+        <input type="radio" name="modeResetOperasional" value="total" style="width:16px;min-width:16px;margin-top:2px">
+        <span><strong>Reset Total (Kosongkan Semua)</strong> — mengosongkan seluruh tab operasional hingga 0.</span>
+      </label>
+    </div>
+    <label id="wrapAkhiranTahunReset" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-weight:normal;cursor:pointer">
+      <input type="checkbox" id="chkAkhiranTahunReset" checked style="width:16px;min-width:16px;margin-top:2px">
+      <span>Tambahkan akhiran <strong>/2026</strong> pada nomor register yang dipertahankan (contoh: <code>469</code> → <code>469/2026</code>) agar nomor register 2027 mulai dari <strong>1</strong> dan link QR tetap aktif.</span>
+    </label>
+    <div id="wrapTambahanRegReset" style="margin-top:12px;padding-top:10px;border-top:1px dashed #94a3b8">
+      <label for="inputTambahanRegReset" style="display:block;font-weight:600;margin-bottom:6px">
+        Tambahan Nomor Register (opsional — mis. berkas November 2026):
+      </label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input type="text" id="inputTambahanRegReset" placeholder="Contoh: 380, 392, 415"
+          style="flex:1 1 200px;margin:0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px">
+        <button type="button" id="btnCekTambahanReg"
+          style="width:auto;margin:0;padding:8px 14px;background:#0f766e">CEK STATUS</button>
+      </div>
+      <div id="hasilCekTambahanReg" style="margin-top:8px;font-size:12.5px;display:grid;gap:4px"></div>
+    </div>
   </div>
 
-  <div class="reset-safe">
-    Header, format sel, validasi, dan checkbox dipertahankan. Tab RIWAYAT PERUBAHAN SK
-    serta RIWAYAT PERUBAHAN JUDUL SK tidak diubah. Jika sistem menemukan rumus pada area
-    data yang akan dikosongkan, reset akan ditolak agar rumus tidak hilang.
-    Backup mencakup seluruh spreadsheet.
+  <div class="reset-warning">
+    <strong>PERHATIAN — BACKUP OTOMATIS AKAN DIBUAT DULU.</strong><br>
+    Tab <code>BOOKING TANGGAL</code>, <code>SK SELESAI</code>, dan <code>SK SEKRETARIS DAERAH</code> akan dikosongkan agar penomoran SK 2027 mulai bersih dari 1.
   </div>
 
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-    <strong>Pratinjau data yang akan dihapus</strong>
+    <strong>Pratinjau dampak data</strong>
     <button type="button" id="btnMuatPratinjauReset"
       style="width:auto;margin:0;background:#2459bd">MUAT ULANG PRATINJAU</button>
   </div>
@@ -2156,22 +2181,20 @@ button:disabled {opacity:.55;cursor:wait;}
     Memuat pratinjau...
   </div>
 
-  <!-- Pesan status/error harus tetap terlihat meskipun blok konfirmasi disembunyikan. -->
   <p id="pesanResetDataOperasional" role="status" aria-live="polite"
     style="white-space:pre-wrap;color:#52647c;margin:12px 0 0"></p>
 
   <div id="konfirmasiResetWrap" hidden>
     <label style="display:flex;gap:9px;align-items:flex-start;font-weight:normal;margin:16px 0">
       <input type="checkbox" id="chkKonfirmasiReset" style="width:18px;min-width:18px;margin-top:2px">
-      <span>Saya memahami bahwa tiga tab data operasional akan dikosongkan dan saya sudah memeriksa jumlah data yang ditampilkan.</span>
+      <span id="labelChkKonfirmasiReset">Saya sudah memeriksa pratinjau dan menyetujui backup serta tutup buku 2026.</span>
     </label>
 
     <label for="teksKonfirmasiReset" style="display:block;margin-bottom:7px;font-weight:600">
-      Ketik <code>RESET DATA OPERASIONAL</code> untuk mengonfirmasi
+      Ketik <code id="frasaKonfirmasiResetLabel">TUTUP BUKU 2026</code> untuk mengonfirmasi
     </label>
     <input type="text" id="teksKonfirmasiReset" autocomplete="off" spellcheck="false"
       placeholder="Ketik frasa konfirmasi persis seperti di atas">
-
   </div>
 
   <div id="hasilResetDataOperasional" hidden
@@ -2179,8 +2202,8 @@ button:disabled {opacity:.55;cursor:wait;}
 
   <div class="reset-actions">
     <button type="button" id="btnBatalReset" style="background:#64748b">BATAL</button>
-    <button type="button" id="btnLaksanakanReset" style="background:#b91c1c" disabled>BUAT BACKUP & RESET</button>
-    <button type="button" id="btnSelesaiReset" style="background:#147d72" hidden>TUTUP & MUAT ULANG</button>
+    <button type="button" id="btnLaksanakanReset" style="background:#b91c1c" disabled>BUAT BACKUP &amp; JALANKAN</button>
+    <button type="button" id="btnSelesaiReset" style="background:#147d72" hidden>TUTUP &amp; MUAT ULANG</button>
   </div>
 </dialog>
 
