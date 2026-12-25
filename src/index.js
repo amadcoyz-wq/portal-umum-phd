@@ -536,10 +536,7 @@ function formatTanggalIndonesia(isoDate) {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : String(isoDate || "").trim();
 }
 
-function buatWhatsappUrlStatus({ nomorHP, pemohon, asalDinas, nomorRegister, judulProdukHukum, infoBaru, tanggalBaru, peneliti }) {
-  const wa = formatNomorWaIndonesia(nomorHP);
-  if (!wa) return "";
-
+function buatPesanWaStatus({ pemohon, asalDinas, nomorRegister, judulProdukHukum, infoBaru, tanggalBaru, peneliti }) {
   const sapaan = pemohon ? `Yth. Bapak/Ibu ${pemohon}` : "Yth. Bapak/Ibu";
   const instansi = asalDinas ? ` (${asalDinas})` : "";
   const barisTanggal = tanggalBaru ? `\n- Tanggal: ${formatTanggalIndonesia(tanggalBaru)}` : "";
@@ -549,7 +546,7 @@ function buatWhatsappUrlStatus({ nomorHP, pemohon, asalDinas, nomorRegister, jud
     ? "\n\nMohon menindaklanjuti perbaikan berkas sesuai hasil koreksi peneliti."
     : "";
 
-  const pesan =
+  return (
     `${sapaan}${instansi},\n\n` +
     `Pemberitahuan perkembangan permohonan Produk Hukum Daerah:\n` +
     `- Nomor Register: ${nomorRegister}\n` +
@@ -558,9 +555,48 @@ function buatWhatsappUrlStatus({ nomorHP, pemohon, asalDinas, nomorRegister, jud
     barisTanggal +
     barisPeneliti +
     catatanPerbaikan +
-    `\n\nCek detail status: https://portal-umum-phd.amadcoyz.workers.dev/\nTerima kasih.`;
+    `\n\nCek detail status: https://portal-umum-phd.amadcoyz.workers.dev/\nTerima kasih.`
+  );
+}
 
-  return `https://wa.me/${wa}?text=${encodeURIComponent(pesan)}`;
+async function kirimWaFonnte(env, nomorHP, pesan) {
+  const token = String(env && env.FONNTE_TOKEN || "").trim();
+  if (!token) {
+    return { sent: false, reason: "FONNTE_TOKEN belum diatur di Cloudflare Worker." };
+  }
+  const wa = formatNomorWaIndonesia(nomorHP);
+  if (!wa) {
+    return { sent: false, reason: "Nomor HP pemohon belum tersedia atau tidak valid." };
+  }
+  try {
+    const form = new URLSearchParams();
+    form.set("target", wa);
+    form.set("message", pesan);
+    form.set("countryCode", "62");
+    const res = await fetch("https://api.fonnte.com/send", {
+      method: "POST",
+      headers: {
+        Authorization: token,
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: form.toString()
+    });
+    const text = await res.text();
+    let parsed = null;
+    try { parsed = JSON.parse(text); } catch (_) {}
+    const ok = res.ok && !(parsed && parsed.status === false);
+    return ok
+      ? { sent: true, reason: "" }
+      : { sent: false, reason: (parsed && parsed.reason) || `Fonnte menolak permintaan (HTTP ${res.status}).` };
+  } catch (err) {
+    return { sent: false, reason: err && err.message ? err.message : "Gagal menghubungi API Fonnte." };
+  }
+}
+
+function buatWhatsappUrlStatus(opts) {
+  const wa = formatNomorWaIndonesia(opts && opts.nomorHP);
+  if (!wa) return "";
+  return `https://wa.me/${wa}?text=${encodeURIComponent(buatPesanWaStatus(opts))}`;
 }
 
 async function handlePenelitiRequest(request, env, url) {
@@ -746,7 +782,7 @@ async function handlePenelitiRequest(request, env, url) {
       };
 
       const hasil = await callAdminBackend(env, "editDataRegister", dataUpdate);
-      const whatsappUrl = buatWhatsappUrlStatus({
+      const waPayload = {
         nomorHP,
         pemohon,
         asalDinas,
@@ -755,7 +791,8 @@ async function handlePenelitiRequest(request, env, url) {
         infoBaru,
         tanggalBaru,
         peneliti: peneliti.trim()
-      });
+      };
+      const whatsappUrl = buatWhatsappUrlStatus(waPayload);
 
       return jsonResponse({
         success: true,
