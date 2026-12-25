@@ -2629,19 +2629,22 @@ function periodeRekapTerpilih() {
 }
 
 function buatHTMLIsiRekap(data) {
-  const hitungBupati = data.rows.filter(r => jenisUrutanRekap(r.jenisPHD) === 1).length;
-  const hitungSekda = data.rows.filter(r => jenisUrutanRekap(r.jenisPHD) === 2).length;
+  const formatNomorSKTahun = (nomor, tanggalISO) => {
+    const num = String(nomor == null ? '' : nomor).trim();
+    const tahun = (String(tanggalISO || '').match(/^(\d{4})/) || [])[1] || '';
+    if (!num) return '';
+    return (tahun && !/tahun\s+\d{4}/i.test(num)) ? `${num} Tahun ${tahun}` : num;
+  };
   const baris = data.rows.length
     ? data.rows.map((r, i) => `<tr>
         <td style="text-align:center">${i + 1}</td>
-        <td style="text-align:center">${escapeHtmlRekap(r.nomorRegister)}</td>
-        <td style="text-align:center">${escapeHtmlRekap(r.nomorProdukHukum)}</td>
+        <td style="text-align:center">${escapeHtmlRekap(formatNomorSKTahun(r.nomorProdukHukum, r.tanggalISO))}</td>
         <td>${escapeHtmlRekap(labelJenisRekap(r.jenisPHD))}</td>
         <td style="text-align:center">${escapeHtmlRekap(tanggalIDRekap(r.tanggalISO))}</td>
         <td>${escapeHtmlRekap(r.asalDinas)}</td>
         <td>${escapeHtmlRekap(r.judulProdukHukum)}</td>
       </tr>`).join('')
-    : '<tr><td colspan="7" style="text-align:center;padding:18px">Tidak ada SK yang sudah ditandatangani pada periode ini.</td></tr>';
+    : '<tr><td colspan="6" style="text-align:center;padding:18px">Tidak ada SK yang sudah ditandatangani pada periode ini.</td></tr>';
 
   return `<div class="rekap-preview">
     <header class="rekap-heading">
@@ -2649,29 +2652,17 @@ function buatHTMLIsiRekap(data) {
       <h2>REKAPITULASI SURAT KEPUTUSAN SELESAI</h2>
       <div class="periode">Periode: ${escapeHtmlRekap(data.periodeLabel)} • ${escapeHtmlRekap(data.filterJenisLabel)}</div>
     </header>
-    <div class="rekap-summary">
-      <div class="box"><span class="label">Total SK selesai</span><strong class="angka">${data.rows.length}</strong></div>
-      <div class="box"><span class="label">SK Bupati</span><strong class="angka">${hitungBupati}</strong></div>
-      <div class="box"><span class="label">SK Sekretaris Daerah</span><strong class="angka">${hitungSekda}</strong></div>
-    </div>
     <table class="rekap-table">
       <thead><tr>
         <th style="width:5%">NO.</th>
-        <th style="width:8%">NOMOR REGISTER</th>
-        <th style="width:8%">NOMOR SK</th>
+        <th style="width:13%">NOMOR SK</th>
         <th style="width:15%">JENIS PHD</th>
-        <th style="width:12%">TANGGAL PENETAPAN</th>
-        <th style="width:17%">ASAL DINAS</th>
+        <th style="width:13%">TANGGAL PENETAPAN</th>
+        <th style="width:18%">ASAL DINAS</th>
         <th>JUDUL PRODUK HUKUM</th>
       </tr></thead>
       <tbody>${baris}</tbody>
     </table>
-    <p class="rekap-footnote">Keterangan: Rekap ini hanya memuat SK yang status SUDAH DITANDATANGANI telah dicentang. Tanggal laporan berdasarkan tanggal penetapan yang tercatat pada menu SK SELESAI.</p>
-    <p class="rekap-footnote">Dicetak pada: ${escapeHtmlRekap(data.waktuCetak)}</p>
-    <div class="rekap-signature">
-      <div>Mengetahui,<br>Kepala Bagian Hukum<div class="line"></div>(........................................)</div>
-      <div>Petugas penyusun<div class="line"></div>(........................................)</div>
-    </div>
   </div>`;
 }
 
