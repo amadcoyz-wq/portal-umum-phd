@@ -9,6 +9,7 @@ const ADMIN_PIN_PATTERN = /^\d{4}$/;
 const PENELITI_SESSION_COOKIE = "__Host-phd_peneliti_session";
 const PENELITI_ALLOWED_INFO = new Set([
   "DALAM PROSES KOREKSI",
+  "PERLU PERBAIKAN",
   "SELESAI DITELITI",
   "NAIK KE ASISTEN I",
   "NAIK KE ASISTEN II",
@@ -544,6 +545,10 @@ function buatWhatsappUrlStatus({ nomorHP, pemohon, asalDinas, nomorRegister, jud
   const barisTanggal = tanggalBaru ? `\n- Tanggal: ${formatTanggalIndonesia(tanggalBaru)}` : "";
   const barisPeneliti = peneliti ? `\n- Peneliti: ${peneliti}` : "";
 
+  const catatanPerbaikan = String(infoBaru || "").trim().toUpperCase() === "PERLU PERBAIKAN"
+    ? "\n\nMohon menindaklanjuti perbaikan berkas sesuai hasil koreksi peneliti."
+    : "";
+
   const pesan =
     `${sapaan}${instansi},\n\n` +
     `Pemberitahuan perkembangan permohonan Produk Hukum Daerah:\n` +
@@ -552,6 +557,7 @@ function buatWhatsappUrlStatus({ nomorHP, pemohon, asalDinas, nomorRegister, jud
     `- Status Terbaru: ${infoBaru}` +
     barisTanggal +
     barisPeneliti +
+    catatanPerbaikan +
     `\n\nCek detail status: https://portal-umum-phd.amadcoyz.workers.dev/\nTerima kasih.`;
 
   return `https://wa.me/${wa}?text=${encodeURIComponent(pesan)}`;

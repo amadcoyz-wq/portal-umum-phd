@@ -329,6 +329,11 @@
     .pill-batal:hover { background: #fee2e2; }
     .pill-batal.active { background: var(--red); border-color: #991b1b; color: #fff; box-shadow: 0 3px 10px rgba(185, 28, 28, .28); }
     .pill-batal.active .cnt { background: rgba(255, 255, 255, .25); color: #fff; }
+    .pill-perbaikan { background: #fdf2f8; border-color: #f9a8d4; color: #be185d; }
+    .pill-perbaikan .cnt { background: #fce7f3; color: #be185d; }
+    .pill-perbaikan:hover { background: #fce7f3; }
+    .pill-perbaikan.active { background: #be185d; border-color: #9d174d; color: #fff; box-shadow: 0 3px 10px rgba(190, 24, 93, .26); }
+    .pill-perbaikan.active .cnt { background: rgba(255, 255, 255, .25); color: #fff; }
 
     .toolbar-controls {
       display: grid;
@@ -405,6 +410,7 @@
     .item-card.kat-naik { border-left-color: var(--amber); }
     .item-card.kat-selesai { border-left-color: var(--green); }
     .item-card.kat-batal { border-left-color: var(--red); }
+    .item-card.kat-perbaikan { border-left-color: #db2777; }
 
     .item-main { min-width: 0; display: grid; gap: 7px; }
     .item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -513,6 +519,7 @@
     .status-naik { background: var(--amber); color: #fff; }
     .status-selesai { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
     .status-batal { background: #fdecec; color: #a12626; }
+    .status-perbaikan { background: #fce7f3; color: #9d174d; }
 
     .empty-state {
       background: #fff;
@@ -642,6 +649,7 @@
           <div class="filter-tray" role="tablist" aria-label="Filter status berkas">
             <button class="pill pill-all active" type="button" data-filter="ALL">Semua <span id="cntAll" class="cnt">0</span></button>
             <button class="pill pill-proses" type="button" data-filter="PROSES">Dalam Proses <span id="cntProses" class="cnt">0</span></button>
+            <button class="pill pill-perbaikan" type="button" data-filter="PERBAIKAN">Perlu Perbaikan <span id="cntPerbaikan" class="cnt">0</span></button>
             <button class="pill pill-teliti" type="button" data-filter="TELITI">Selesai Diteliti <span id="cntTeliti" class="cnt">0</span></button>
             <button class="pill pill-naik" type="button" data-filter="NAIK">Naik ke Asisten <span id="cntNaik" class="cnt">0</span></button>
             <button class="pill pill-selesai" type="button" data-filter="SELESAI">✓ SK Selesai <span id="cntSkSelesai" class="cnt">0</span></button>
@@ -698,6 +706,7 @@
         <label for="pilihStatusBaru">Status Berkas</label>
         <select id="pilihStatusBaru" required>
           <option value="DALAM PROSES KOREKSI">DALAM PROSES KOREKSI</option>
+          <option value="PERLU PERBAIKAN">PERLU PERBAIKAN</option>
           <option value="SELESAI DITELITI">SELESAI DITELITI</option>
           <option value="NAIK KE">NAIK KE</option>
           <option value="BATAL">BATAL</option>
@@ -861,6 +870,7 @@
     function kategoriStatus(statusText) {
       const s = String(statusText || '').trim().toUpperCase();
       if (/^NAIK KE ASISTEN\s+(I|II|III)\b/.test(s)) return 'NAIK';
+      if (s === 'PERLU PERBAIKAN') return 'PERBAIKAN';
       if (s === 'SELESAI DITELITI') return 'TELITI';
       if (s === 'SK SUDAH SELESAI') return 'SELESAI';
       if (s === 'BATAL') return 'BATAL';
@@ -869,6 +879,7 @@
 
     function kelasBadge(kat) {
       if (kat === 'NAIK') return 'status-naik';
+      if (kat === 'PERBAIKAN') return 'status-perbaikan';
       if (kat === 'TELITI') return 'status-teliti';
       if (kat === 'SELESAI') return 'status-selesai';
       if (kat === 'BATAL') return 'status-batal';
@@ -881,11 +892,12 @@
     }
 
     function updateKPI(items) {
-      let proses = 0, teliti = 0, naik = 0, selesai = 0, batal = 0;
+      let proses = 0, perbaikan = 0, teliti = 0, naik = 0, selesai = 0, batal = 0;
       items.forEach(item => {
         const kat = kategoriStatus(item.status);
         if (kat === 'SELESAI') selesai++;
         else if (kat === 'NAIK') naik++;
+        else if (kat === 'PERBAIKAN') perbaikan++;
         else if (kat === 'TELITI') teliti++;
         else if (kat === 'BATAL') batal++;
         else proses++;
@@ -899,6 +911,8 @@
 
       document.getElementById('cntAll').textContent = items.length;
       document.getElementById('cntProses').textContent = proses;
+      const cntPerbaikanEl = document.getElementById('cntPerbaikan');
+      if (cntPerbaikanEl) cntPerbaikanEl.textContent = perbaikan;
       document.getElementById('cntTeliti').textContent = teliti;
       document.getElementById('cntNaik').textContent = naik;
       document.getElementById('cntSkSelesai').textContent = selesai;
@@ -1293,7 +1307,7 @@
       if (naik && !pilihTujuanAsisten.value && itemEditAktif) {
         pilihTujuanAsisten.value = asistenDariAsalDinas(itemEditAktif.asalDinas);
       }
-      if ((naik || st === 'SELESAI DITELITI' || st === 'BATAL') && !inputTanggalStatus.value) {
+      if ((naik || st === 'PERLU PERBAIKAN' || st === 'SELESAI DITELITI' || st === 'BATAL') && !inputTanggalStatus.value) {
         inputTanggalStatus.value = tanggalHariIniMakassar();
       }
     }
@@ -1307,6 +1321,9 @@
       if (matchNaik) {
         pilihStatusBaru.value = 'NAIK KE';
         pilihTujuanAsisten.value = matchNaik[1];
+      } else if (statusLama === 'PERLU PERBAIKAN') {
+        pilihStatusBaru.value = 'PERLU PERBAIKAN';
+        pilihTujuanAsisten.value = '';
       } else if (statusLama === 'SELESAI DITELITI') {
         pilihStatusBaru.value = 'SELESAI DITELITI';
         pilihTujuanAsisten.value = '';
