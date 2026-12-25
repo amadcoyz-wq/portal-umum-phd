@@ -520,6 +520,18 @@
     .status-selesai { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
     .status-batal { background: #fdecec; color: #a12626; }
     .status-perbaikan { background: #fce7f3; color: #9d174d; }
+    .filter-status-mobile {
+      display: none;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e293b;
+      box-sizing: border-box;
+    }
 
     .empty-state {
       background: #fff;
@@ -547,22 +559,9 @@
       .toolbar-panel { padding: 12px; gap: 10px; overflow: hidden; }
       .toolbar-section { width: 100%; overflow: hidden; }
       .toolbar-section-hint { display: none; }
-      /* Jadikan tombol filter status 1 baris geser ke samping di dalam layar */
-      .filter-tray {
-        display: flex;
-        flex-wrap: nowrap;
-        width: 100%;
-        max-width: 100%;
-        min-width: 0;
-        box-sizing: border-box;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        gap: 6px;
-        padding: 6px;
-      }
-      .filter-tray::-webkit-scrollbar { display: none; }
-      .filter-tray .pill { flex: 0 0 auto; white-space: nowrap; font-size: 12.5px; padding: 6px 10px; }
+      /* Di ponsel, pakai dropdown agar semua status & jumlahnya mudah dipilih tanpa geser */
+      .filter-tray { display: none !important; }
+      .filter-status-mobile { display: block !important; }
       .wa-backup-bar { padding: 8px 10px; font-size: 12.5px; gap: 8px; }
       .toolbar-controls { grid-template-columns: 1fr; gap: 10px; width: 100%; }
       .toolbar-controls input, .toolbar-controls select { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
@@ -683,6 +682,15 @@
             <button class="pill pill-selesai" type="button" data-filter="SELESAI">✓ SK Selesai <span id="cntSkSelesai" class="cnt">0</span></button>
             <button class="pill pill-batal" type="button" data-filter="BATAL">Batal <span id="cntBatal" class="cnt">0</span></button>
           </div>
+          <select id="filterStatusMobile" class="filter-status-mobile" aria-label="Pilih filter status berkas">
+            <option value="ALL">Semua (0)</option>
+            <option value="PROSES">Dalam Proses (0)</option>
+            <option value="PERBAIKAN">Perlu Perbaikan (0)</option>
+            <option value="TELITI">Selesai Diteliti (0)</option>
+            <option value="NAIK">Naik ke Asisten (0)</option>
+            <option value="SELESAI">✓ SK Selesai (0)</option>
+            <option value="BATAL">Batal (0)</option>
+          </select>
         </div>
 
         <div class="toolbar-controls">
@@ -824,6 +832,8 @@
       document.querySelectorAll('[data-kpi-filter]').forEach(k => {
         k.classList.toggle('active', k.dataset.kpiFilter === filterAktif);
       });
+      const selMob = document.getElementById('filterStatusMobile');
+      if (selMob && selMob.value !== filterAktif) selMob.value = filterAktif;
       renderDaftar();
     }
 
@@ -958,6 +968,21 @@
       document.getElementById('cntNaik').textContent = naik;
       document.getElementById('cntSkSelesai').textContent = selesai;
       document.getElementById('cntBatal').textContent = batal;
+      const selMob = document.getElementById('filterStatusMobile');
+      if (selMob) {
+        const labels = {
+          ALL: `Semua (${items.length})`,
+          PROSES: `Dalam Proses (${proses})`,
+          PERBAIKAN: `Perlu Perbaikan (${perbaikan})`,
+          TELITI: `Selesai Diteliti (${teliti})`,
+          NAIK: `Naik ke Asisten (${naik})`,
+          SELESAI: `✓ SK Selesai (${selesai})`,
+          BATAL: `Batal (${batal})`
+        };
+        Array.from(selMob.options).forEach(opt => {
+          if (labels[opt.value]) opt.textContent = labels[opt.value];
+        });
+      }
     }
 
     function renderDaftar() {
@@ -1534,6 +1559,11 @@
     document.getElementById('btnBeritahuPemohon').addEventListener('click', () => {
       setTimeout(() => dialogBerhasilStatus.close(), 120);
     });
+
+    const filterStatusMobileEl = document.getElementById('filterStatusMobile');
+    if (filterStatusMobileEl) {
+      filterStatusMobileEl.addEventListener('change', () => setFilterAktif(filterStatusMobileEl.value));
+    }
 
     cekSesiPeneliti();
   </script>
