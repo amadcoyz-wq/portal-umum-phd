@@ -67,7 +67,7 @@
     ubahTanggalPenetapanSK: data => callAdmin('ubahTanggalPenetapanSK', data),
     ubahJudulProdukHukumSK: data => callAdmin('ubahJudulProdukHukumSK', data),
     ambilDataRegister: () => callAdmin('ambilDataRegister', {}),
-    pratinjauResetDataOperasional: () => callAdmin('pratinjauResetDataOperasional', {}),
+    pratinjauResetDataOperasional: (data) => callAdmin('pratinjauResetDataOperasional', data || {}),
     resetDataOperasional: data => callAdmin('resetDataOperasional', data),
     pratinjauLembarMap: data => previewCover(data),
     exportRekapPDF: namaFile => exportRekapPdf(namaFile)
