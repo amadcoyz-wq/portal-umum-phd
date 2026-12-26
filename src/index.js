@@ -553,7 +553,7 @@ function buatPesanWaStatus({ pemohon, asalDinas, nomorRegister, judulProdukHukum
     `Pemberitahuan perkembangan permohonan Produk Hukum Daerah:\n` +
     `- Nomor Register: ${nomorRegister}\n` +
     `- Judul: ${judulProdukHukum || "-"}\n` +
-    `- Status Terbaru: ${infoBaru}` +
+    `- Status Terbaru: *${String(infoBaru || '').trim()}*` +
     barisTanggal +
     barisPeneliti +
     catatanPerbaikan +
