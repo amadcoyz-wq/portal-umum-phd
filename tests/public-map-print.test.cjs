@@ -145,7 +145,7 @@ test('Portal UMUM exposes print for a selected monitoring record without QR owne
   assert.ok(publicHtml.includes('JSON.stringify({ nomorRegister: reg })'));
   assert.doesNotMatch(publicHtml, /tokenCetak|tokenValid/);
   assert.ok(publicHtml.includes('window.adminPrint.preview(result.data, jendelaCetak)'));
-  assert.ok(publicHtml.includes('src="/admin/admin-print.js"'));
+  assert.ok(publicHtml.includes("s.src = '/admin/admin-print.js';"));
 });
 
 test('shared renderer is publicly served for Monitoring but other admin assets remain protected', () => {

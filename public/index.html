@@ -519,7 +519,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand-group">
-        <img src="logo-hst.png" alt="Logo Kabupaten Hulu Sungai Tengah" class="brand-logo" onerror="this.style.display='none';this.nextElementSibling.hidden=false;">
+        <img src="logo-hst-web.png" alt="Logo Kabupaten Hulu Sungai Tengah" width="44" height="44" decoding="async" class="brand-logo" onerror="this.style.display='none';this.nextElementSibling.hidden=false;">
         <div class="brand-mark-fallback" aria-hidden="true" hidden>HST</div>
         <div class="brand-text">
           <h1>PELAYANAN PRODUK HUKUM DAERAH</h1>
@@ -984,6 +984,27 @@
       showView('detailView');
     }
 
+    let janjiAdminPrint = null;
+    function pastikanAdminPrintDimuat() {
+      if (window.adminPrint && typeof window.adminPrint.preview === 'function') {
+        return Promise.resolve();
+      }
+      if (!janjiAdminPrint) {
+        janjiAdminPrint = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = '/admin/admin-print.js';
+          s.async = true;
+          s.onload = () => resolve();
+          s.onerror = () => {
+            janjiAdminPrint = null;
+            reject(new Error('Mesin cetak gagal dimuat. Periksa koneksi internet lalu coba lagi.'));
+          };
+          document.head.appendChild(s);
+        });
+      }
+      return janjiAdminPrint;
+    }
+
     async function cetakLembarDepanMapPublik(nomorRegisterCetak) {
       const reg = String(nomorRegisterCetak || '').trim();
       if (!reg || reg.length > 40 || /[\x00-\x1F]/.test(reg)) return;
@@ -995,13 +1016,16 @@
       try {
         jendelaCetak.document.write('<!doctype html><title>Menyiapkan cetak</title><p style="font:16px Arial;padding:24px">Menyiapkan lembar depan map…</p>');
         jendelaCetak.document.close();
-        const response = await fetch('/api/public/print-map', {
-          method: 'POST',
-          credentials: 'same-origin',
-          cache: 'no-store',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({ nomorRegister: reg })
-        });
+        const [, response] = await Promise.all([
+          pastikanAdminPrintDimuat(),
+          fetch('/api/public/print-map', {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ nomorRegister: reg })
+          })
+        ]);
         let result;
         try { result = await response.json(); }
         catch (_) { throw new Error('Respons server tidak dapat dibaca.'); }
@@ -1270,6 +1294,5 @@
   </script>
 
 <script src="/skpd-autocomplete.js"></script>
-<script src="/admin/admin-print.js"></script>
 </body>
 </html>
