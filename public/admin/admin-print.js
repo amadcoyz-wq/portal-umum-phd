@@ -42,11 +42,26 @@ function formatTanggalCetak(value) {
   return '';
 }
 
+function formatJamCetak(value) {
+  const teks = String(value || '').trim();
+  if (!teks) return '';
+  const m = teks.match(/(?:\s|T)(\d{1,2})[:.](\d{2})(?::\d{2})?/);
+  if (!m) return '';
+  const jam = Number(m[1]);
+  const menit = Number(m[2]);
+  if (jam < 0 || jam > 23 || menit < 0 || menit > 59) return '';
+  return `${String(jam).padStart(2, '0')}.${String(menit).padStart(2, '0')} WITA`;
+}
+
 function buatHTMLLembarMap(data) {
   const namaInstansi = 'BAGIAN HUKUM • KABUPATEN HULU SUNGAI TENGAH';
   const nilai = (key) => String(data[key] == null ? '' : data[key]).trim();
   const isi = (key) => escapeHtmlCetak(nilai(key) || '—');
   const tanggalMasuk = formatTanggalCetak(nilai('tanggalInput'));
+  const jamMasuk = formatJamCetak(nilai('tanggalInput'));
+  const tanggalMasukDenganJam = (tanggalMasuk && jamMasuk)
+    ? `${tanggalMasuk} • Pukul ${jamMasuk}`
+    : tanggalMasuk;
   const tanggalSurat = formatTanggalCetak(nilai('tanggalSurat'));
 
   // Data tanda terima mengikuti kolom PEMOHON dan NOMOR HP.
@@ -199,7 +214,7 @@ function buatHTMLLembarMap(data) {
       </div>
       <div class="summary-box date">
         <div class="caption">Tanggal Masuk</div>
-        <strong>${escapeHtmlCetak(tanggalMasuk)}</strong>
+        <strong>${escapeHtmlCetak(tanggalMasukDenganJam)}</strong>
       </div>
     </div>
 
