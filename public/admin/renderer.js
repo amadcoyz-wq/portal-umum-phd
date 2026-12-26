@@ -324,24 +324,7 @@ function judulRingkasBelumAdaPeneliti(nilai, lebarMaks, ukurTeks) {
 }
 
 function sesuaikanJudulPermohonanBelumPeneliti() {
-  const daftar = document.getElementById('daftarPermohonanBelumPeneliti');
-  if (!daftar || daftar.hidden) return;
-
-  const canvas = document.createElement('canvas');
-  const konteks = canvas.getContext('2d');
-  if (!konteks) return;
-
-  daftar.querySelectorAll('.unassigned-researcher-title-text').forEach(teksJudul => {
-    const judulLengkap = teksJudul.dataset.fullTitle || '';
-    const lebarTersedia = teksJudul.clientWidth;
-    const gaya = window.getComputedStyle(teksJudul);
-    konteks.font = `${gaya.fontWeight} ${gaya.fontSize} ${gaya.fontFamily}`;
-    teksJudul.textContent = judulRingkasBelumAdaPeneliti(
-      judulLengkap,
-      lebarTersedia,
-      teks => konteks.measureText(teks).width
-    );
-  });
+  // Pemotongan judul kini memakai CSS text-overflow: ellipsis agar ringan tanpa ukur canvas.
 }
 
 function renderPermohonanBelumAdaPeneliti(data) {
@@ -645,7 +628,9 @@ function pilihTabSK(jenis) {
 document.getElementById('tabSKBupati').addEventListener('click', () => pilihTabSK('BUPATI'));
 document.getElementById('tabSKSekda').addEventListener('click', () => pilihTabSK('SEKDA'));
 
-function renderMonitoringSK() {
+let skSudahRender = { BUPATI: false, SEKDA: false };
+
+function renderMonitoringSK(hanyaJenis) {
   const petaReg = new Map(
     cachePermohonan.map(r => [String(r[0] || '').trim(), r])
   );
@@ -1002,8 +987,14 @@ function renderMonitoringSK() {
     });
   }
 
-  buatTabel('SURAT KEPUTUSAN BUPATI', 'monitorSKBupati');
-  buatTabel('SURAT KEPUTUSAN SEKRETARIS DAERAH', 'monitorSKSekda');
+  if (!hanyaJenis || hanyaJenis === 'BUPATI') {
+    buatTabel('SURAT KEPUTUSAN BUPATI', 'monitorSKBupati');
+    skSudahRender.BUPATI = true;
+  }
+  if (!hanyaJenis || hanyaJenis === 'SEKDA') {
+    buatTabel('SURAT KEPUTUSAN SEKRETARIS DAERAH', 'monitorSKSekda');
+    skSudahRender.SEKDA = true;
+  }
 
   if (tabSKAktif) cariDataRegister();
 }
@@ -1012,6 +1003,8 @@ let dataSudahDimuat = false;
 let tabMenuAktif = '';
 let tabTerenderTabel = '';
 let permintaanMuatData = 0;
+let batasBarisPermohonan = 50;
+let tampilSemuaPermohonan = false;
 const statePerTab = {
   permohonan: { query: '', scrollTop: 0, scrollLeft: 0 },
   skSelesai: { query: '', scrollTop: 0, scrollLeft: 0 },
@@ -1109,25 +1102,24 @@ async function tampilkanRegister(jenis) {
     const queryTab = statePerTab[jenis] ? statePerTab[jenis].query : '';
     if (inputCari) inputCari.value = queryTab;
 
+    const barBatas = document.getElementById('barBatasPermohonan');
+    if (barBatas && jenis !== 'permohonan') barBatas.hidden = true;
+
     if (isModeSK) {
       const targetTab = jenis === 'skSekda' ? 'SEKDA' : 'BUPATI';
-      const targetEl = document.getElementById(targetTab === 'SEKDA' ? 'monitorSKSekda' : 'monitorSKBupati');
       pilihTabSK(targetTab);
-      if (targetEl && !targetEl.children.length) {
-        renderMonitoringSK();
+      if (!skSudahRender[targetTab]) {
+        renderMonitoringSK(targetTab);
       }
       if (!statusDefaultPerTab[jenis]) {
-        const bupatiCount = cacheSKSelesai.filter(r => {
+        const count = cacheSKSelesai.filter(r => {
           const reg = cachePermohonan.find(x => String(x[0] || '').trim() === String(r[0] || '').trim());
-          return reg && String(reg[5] || '').toUpperCase() === 'SURAT KEPUTUSAN BUPATI';
-        }).length;
-        const sekdaCount = cacheSKSelesai.filter(r => {
-          const reg = cachePermohonan.find(x => String(x[0] || '').trim() === String(r[0] || '').trim());
-          return reg && String(reg[5] || '').toUpperCase() === 'SURAT KEPUTUSAN SEKRETARIS DAERAH';
+          const expected = targetTab === 'SEKDA' ? 'SURAT KEPUTUSAN SEKRETARIS DAERAH' : 'SURAT KEPUTUSAN BUPATI';
+          return reg && String(reg[5] || '').toUpperCase() === expected;
         }).length;
         statusDefaultPerTab[jenis] = targetTab === 'SEKDA'
-          ? 'Buku Nomor SK Sekretaris Daerah: ' + sekdaCount + ' SK Sekda tercatat (' + bupatiCount + ' SK Bupati pada menu SK SELESAI).'
-          : 'Buku Nomor SK Bupati: ' + bupatiCount + ' SK Bupati tercatat (' + sekdaCount + ' SK Sekda pada menu SK SEKRETARIS DAERAH).';
+          ? 'Buku Nomor SK Sekda: ' + count + ' SK tercatat.'
+          : 'Buku Nomor SK Bupati: ' + count + ' SK tercatat.';
       }
       status.dataset.defaultText = statusDefaultPerTab[jenis];
       cariDataRegister();
@@ -1175,11 +1167,8 @@ async function tampilkanRegister(jenis) {
       cacheSKSelesai = hasil.skSelesai || [];
       dataSudahDimuat = true;
       tabTerenderTabel = '';
+      skSudahRender = { BUPATI: false, SEKDA: false };
       renderPermohonanBelumAdaPeneliti(cachePermohonan);
-      // Segarkan cache tampilan SK jika pernah dirender atau sedang berada di tab SK.
-      if (isModeSK || document.getElementById('monitorSKBupati').children.length > 0) {
-        renderMonitoringSK();
-      }
     }
 
     const kolom = jenis === 'permohonan'
@@ -1194,21 +1183,21 @@ async function tampilkanRegister(jenis) {
         ? cacheBooking
         : cacheSKSelesai;
 
+    const barBatas = document.getElementById('barBatasPermohonan');
+    if (barBatas && jenis !== 'permohonan') barBatas.hidden = true;
+
     if (isModeSK) {
       const targetTab = jenis === 'skSekda' ? 'SEKDA' : 'BUPATI';
       pilihTabSK(targetTab);
-      if (!perluFetch) renderMonitoringSK();
-      const bupatiCount = cacheSKSelesai.filter(r => {
-        const reg=cachePermohonan.find(x=>String(x[0]||'').trim()===String(r[0]||'').trim());
-        return reg && String(reg[5]||'').toUpperCase()==='SURAT KEPUTUSAN BUPATI';
-      }).length;
-      const sekdaCount = cacheSKSelesai.filter(r => {
-        const reg=cachePermohonan.find(x=>String(x[0]||'').trim()===String(r[0]||'').trim());
-        return reg && String(reg[5]||'').toUpperCase()==='SURAT KEPUTUSAN SEKRETARIS DAERAH';
+      renderMonitoringSK(targetTab);
+      const count = cacheSKSelesai.filter(r => {
+        const reg = cachePermohonan.find(x => String(x[0] || '').trim() === String(r[0] || '').trim());
+        const expected = targetTab === 'SEKDA' ? 'SURAT KEPUTUSAN SEKRETARIS DAERAH' : 'SURAT KEPUTUSAN BUPATI';
+        return reg && String(reg[5] || '').toUpperCase() === expected;
       }).length;
       const teksStatusSK = targetTab === 'SEKDA'
-        ? 'Buku Nomor SK Sekretaris Daerah: ' + sekdaCount + ' SK Sekda tercatat (' + bupatiCount + ' SK Bupati pada menu SK SELESAI).'
-        : 'Buku Nomor SK Bupati: ' + bupatiCount + ' SK Bupati tercatat (' + sekdaCount + ' SK Sekda pada menu SK SEKRETARIS DAERAH).';
+        ? 'Buku Nomor SK Sekda: ' + count + ' SK tercatat.'
+        : 'Buku Nomor SK Bupati: ' + count + ' SK tercatat.';
       statusDefaultPerTab[jenis] = teksStatusSK;
       status.textContent = teksStatusSK;
       status.dataset.defaultText = teksStatusSK;
@@ -2349,19 +2338,44 @@ function cariDataRegister() {
     return;
   }
 
-  // Pada menu PERMOHONAN KOREKSI dan BOOKING TANGGAL, pencarian tetap
-  // bekerja pada tabel utama seperti sebelumnya.
+  // Pada menu PERMOHONAN dan BOOKING, pencarian selalu memindai SELURUH baris.
+  // Saat pencarian kosong di menu Permohonan, hanya tampilkan 50 data terbaru dulu agar ringan.
   const baris = document.querySelectorAll('#isiRegister tr');
+  const sedangPermohonan = tabMenuAktif === 'permohonan';
+  const batasAktif = (sedangPermohonan && !kataKunci && !tampilSemuaPermohonan)
+    ? batasBarisPermohonan
+    : baris.length;
   let jumlahTampil = 0;
 
-  baris.forEach(tr => {
-    const cocok = !kataKunci || tr.textContent.toLowerCase().includes(kataKunci);
+  baris.forEach((tr, idx) => {
+    let cocok;
+    if (kataKunci) {
+      cocok = tr.textContent.toLowerCase().includes(kataKunci);
+    } else {
+      cocok = idx < batasAktif;
+    }
     tr.style.display = cocok ? '' : 'none';
     if (cocok) jumlahTampil++;
   });
 
+  const barBatas = document.getElementById('barBatasPermohonan');
+  const teksBatas = document.getElementById('teksBatasPermohonan');
+  const btnTambah50 = document.getElementById('btnTampilTambah50');
+  if (barBatas && teksBatas) {
+    if (sedangPermohonan && !kataKunci && baris.length > batasAktif) {
+      const sisa = baris.length - batasAktif;
+      teksBatas.textContent = 'Menampilkan ' + batasAktif + ' dari ' + baris.length + ' permohonan terbaru (' + sisa + ' lainnya disembunyikan agar cepat dibuka).';
+      if (btnTambah50) btnTambah50.textContent = sisa < 50 ? ('Tampilkan ' + sisa + ' lagi') : 'Tampilkan 50 lagi';
+      barBatas.hidden = false;
+    } else {
+      barBatas.hidden = true;
+    }
+  }
+
   if (kataKunci) {
     status.textContent = 'Hasil pencarian: ' + jumlahTampil + ' dari ' + baris.length + ' data.';
+  } else if (sedangPermohonan && baris.length > batasAktif) {
+    status.textContent = 'Menampilkan ' + batasAktif + ' dari ' + baris.length + ' permohonan terbaru. Ketik di kotak pencarian untuk mencari seluruh data.';
   } else {
     status.textContent = status.dataset.defaultText ||
       'Jumlah data: ' + jumlahTampil;
@@ -3073,3 +3087,67 @@ document.addEventListener('click', async function(event) {
 // Buka PERMOHONAN KOREKSI secara otomatis karena merupakan menu yang paling sering digunakan.
  // Data permohonan dan ringkasan peneliti dimuat melalui satu pemanggilan data yang sama.
 tampilkanRegister('permohonan');
+
+/****************************************
+ * KONTROL POPUP FORM, MENU LAINNYA, DAN BATAS BARIS
+ ****************************************/
+(function () {
+  const dlgForm = document.getElementById('dialogPermohonanBaru');
+  const btnOpenForm = document.getElementById('btnBukaFormPermohonan');
+  const btnCloseForm = document.getElementById('btnTutupFormPermohonan');
+  if (dlgForm && btnOpenForm) {
+    btnOpenForm.addEventListener('click', () => {
+      if (typeof dlgForm.showModal === 'function') dlgForm.showModal();
+      else dlgForm.setAttribute('open', '');
+    });
+  }
+  if (dlgForm && btnCloseForm) {
+    btnCloseForm.addEventListener('click', () => dlgForm.close());
+  }
+  if (dlgForm) {
+    dlgForm.addEventListener('click', (event) => {
+      if (event.target === dlgForm) dlgForm.close();
+    });
+  }
+
+  const btnMore = document.getElementById('btnMenuLainnya');
+  const panelMore = document.getElementById('panelMenuLainnya');
+  if (btnMore && panelMore) {
+    const tutupMore = () => {
+      panelMore.hidden = true;
+      btnMore.setAttribute('aria-expanded', 'false');
+    };
+    btnMore.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const akanBuka = panelMore.hidden;
+      panelMore.hidden = !akanBuka;
+      btnMore.setAttribute('aria-expanded', String(akanBuka));
+    });
+    panelMore.addEventListener('click', (event) => {
+      if (event.target.closest('button, a')) tutupMore();
+    });
+    document.addEventListener('click', (event) => {
+      if (!panelMore.hidden && !panelMore.contains(event.target) && event.target !== btnMore) {
+        tutupMore();
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !panelMore.hidden) tutupMore();
+    });
+  }
+
+  const btnTambah50 = document.getElementById('btnTampilTambah50');
+  const btnSemua = document.getElementById('btnTampilSemua');
+  if (btnTambah50) {
+    btnTambah50.addEventListener('click', () => {
+      batasBarisPermohonan += 50;
+      cariDataRegister();
+    });
+  }
+  if (btnSemua) {
+    btnSemua.addEventListener('click', () => {
+      tampilSemuaPermohonan = true;
+      cariDataRegister();
+    });
+  }
+})();

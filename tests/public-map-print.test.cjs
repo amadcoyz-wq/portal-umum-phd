@@ -34,37 +34,36 @@ test('ADMIN new-request form uses the same single-column 45-SKPD autocomplete', 
   assert.ok(adminHtml.includes('maxlength="180"'));
 });
 
-test('ADMIN uses a compact classic Windows two-column workspace', () => {
+test('ADMIN uses a lightweight flat full-width layout with popup new-request form', () => {
   assert.ok(adminHtml.includes('<div class="container app-shell">'));
-  assert.ok(adminHtml.includes('<main class="workspace">'));
-  assert.ok(adminHtml.includes('<section class="form-pane">'));
-  assert.ok(adminHtml.includes('<section class="admin-pane">'));
-  assert.ok(adminHtml.includes('<div class="card form-card">'));
-  assert.ok(adminHtml.includes('<div class="card admin-card">'));
-  assert.ok(adminHtml.includes('class="admin-menu"'));
-  assert.ok(adminHtml.includes('ADMIN PHD — CLASSIC WINDOWS DESKTOP UI'));
-  assert.ok(adminHtml.includes('#D4D0C8'));
-  assert.ok(adminHtml.includes('Tahoma'));
-  assert.ok(adminHtml.includes('grid-template-columns: minmax(300px, 340px) minmax(0, 1fr)'));
+  assert.ok(adminHtml.includes('ADMIN PHD — LIGHTWEIGHT FLAT FULL-WIDTH UI'));
+  assert.ok(adminHtml.includes('id="dialogPermohonanBaru"'));
+  assert.ok(adminHtml.includes('id="btnBukaFormPermohonan"'));
+  assert.ok(adminHtml.includes('id="btnMenuLainnya"'));
+  assert.ok(adminHtml.includes('id="panelMenuLainnya"'));
   assert.ok(adminHtml.includes('id="permohonanForm"'));
   assert.ok(adminHtml.includes('id="btnPermohonan" aria-pressed="false"'));
   assert.ok(adminHtml.includes('id="btnSKSelesai" aria-pressed="false"'));
+  assert.ok(adminHtml.includes('id="btnSKSekda" aria-pressed="false"'));
   assert.ok(adminHtml.includes('id="btnBookingTanggal" aria-pressed="false"'));
-  assert.ok(adminHtml.indexOf('class="admin-card"') < adminHtml.indexOf('id="panelPermohonanBelumPeneliti"'));
-  assert.ok(!adminHtml.includes('<div class="container" style="margin-top:25px">'));
+  assert.ok(adminHtml.includes('>SK Bupati</button>'));
+  assert.ok(adminHtml.includes('>SK Sekda</button>'));
+  assert.ok(adminHtml.includes('id="barBatasPermohonan"'));
+  assert.ok(adminHtml.includes('id="btnMuatUlangData"'));
+  assert.ok(!adminHtml.includes('priorityAlertPulse'), 'heavy continuous pulse animation removed');
 });
 
 test('ADMIN opens Permohonan Koreksi by default and highlights the active tab', () => {
   assert.ok(adminRenderer.includes("tampilkanRegister('permohonan');"));
   const start = adminRenderer.indexOf('async function tampilkanRegister(jenis)');
-  const end = adminRenderer.indexOf("document.getElementById('btnPermohonan')\\n  .addEventListener", start);
+  const end = adminRenderer.indexOf("document.getElementById('btnPermohonan')\n  .addEventListener", start);
   const body = adminRenderer.slice(start, end);
   assert.ok(body.includes("tombol.classList.toggle('active', aktif);"));
   assert.ok(body.includes("tombol.setAttribute('aria-pressed', String(aktif));"));
   assert.ok(body.includes("renderPermohonanBelumAdaPeneliti(cachePermohonan);"));
 });
 
-test('ADMIN shows the compact pending-researcher dropdown on the same page', () => {
+test('ADMIN shows the compact pending-researcher dropdown above the table', () => {
   assert.ok(adminHtml.includes('id="panelPermohonanBelumPeneliti"'));
   assert.ok(adminHtml.includes('Permohonan Belum Memiliki Peneliti'));
   assert.ok(adminHtml.includes('id="btnTogglePermohonanBelumPeneliti"'));
@@ -74,19 +73,12 @@ test('ADMIN shows the compact pending-researcher dropdown on the same page', () 
   assert.ok(adminHtml.includes('id="jumlahPermohonanBelumPeneliti" class="unassigned-researcher-count"'));
   assert.ok(adminHtml.includes('<span class="unassigned-researcher-alert" aria-hidden="true">⚠</span>'));
   assert.ok(adminHtml.includes('<span class="unassigned-researcher-action-label">PERLU TINDAKAN</span>'));
-  assert.ok(adminHtml.includes('.unassigned-researcher-alert {'));
-  assert.ok(adminHtml.includes('color: #C00000 !important;'));
-  assert.ok(adminHtml.includes('.unassigned-researcher-count { color: #C00000 !important; font-weight: 700 !important; }'));
   assert.ok(adminHtml.includes('.unassigned-researcher.has-pending-alert'));
-  assert.ok(adminHtml.includes('background: #FFF2CC !important;'));
-  assert.ok(adminHtml.includes('border-left: 5px solid #C00000 !important;'));
-  assert.ok(adminHtml.includes('animation: priorityAlertPulse 700ms ease-in-out 3;'));
-  assert.ok(adminHtml.includes('animation: priorityBadgePulse 700ms ease-in-out 3;'));
-  assert.ok(adminHtml.includes('@media (prefers-reduced-motion: reduce)'));
-  assert.match(adminHtml, /\.unassigned-researcher-title-text\s*\{[^}]*flex:\s*1 1 auto;[^}]*white-space:\s*nowrap;[^}]*overflow:\s*hidden;/s);
-  assert.ok(!adminHtml.includes('.unassigned-researcher-number { color: #C00000 !important;'), 'dropdown register numbers retain their normal color');
+  assert.match(adminHtml, /\.unassigned-researcher-title-text\s*\{[^}]*white-space:\s*nowrap;[^}]*overflow:\s*hidden;[^}]*text-overflow:\s*ellipsis;/s);
+  assert.ok(adminHtml.indexOf('id="panelPermohonanBelumPeneliti"') < adminHtml.indexOf('id="wrapTabelRegister"'));
   assert.ok(adminRenderer.includes('window.api.ambilDataRegister()'));
   assert.ok(adminRenderer.includes("!String(baris[11] ?? '').trim()"));
+  assert.ok(adminRenderer.includes('skSudahRender'), 'SK tables use lazy rendering');
   const renderStart = adminRenderer.indexOf('function renderPermohonanBelumAdaPeneliti');
   const renderEnd = adminRenderer.indexOf('async function muatPermohonanBelumAdaPeneliti', renderStart);
   const renderBody = adminRenderer.slice(renderStart, renderEnd);
@@ -96,12 +88,8 @@ test('ADMIN shows the compact pending-researcher dropdown on the same page', () 
   assert.ok(renderBody.includes("const tampilkanAlertAwal = !alertIntroPlayed;"));
   assert.ok(renderBody.includes("tombol.setAttribute('aria-expanded', 'true')"));
   assert.ok(renderBody.includes("daftar.hidden = false;"));
-  assert.ok(renderBody.includes("panel.classList.add('priority-alert-intro')"));
-  assert.ok(renderBody.includes("}, 2200);"));
   assert.ok(renderBody.includes("alertIntroPlayed = false;"));
   assert.ok(adminRenderer.includes('let alertIntroPlayed = false;'));
-  assert.ok(adminRenderer.includes("window.addEventListener('resize', sesuaikanJudulPermohonanBelumPeneliti);"));
-  assert.ok(renderBody.includes("requestAnimationFrame(sesuaikanJudulPermohonanBelumPeneliti)"));
   assert.ok(!renderBody.includes('Register '), 'dropdown must show the number only, without the word Register');
 });
 
