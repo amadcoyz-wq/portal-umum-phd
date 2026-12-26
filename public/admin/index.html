@@ -2294,21 +2294,19 @@ button:disabled {opacity:.55;cursor:wait;}
     if (helpDialog) {
       helpDialog.addEventListener('click', function (event) {
         if (event.target === helpDialog) helpDialog.close();
-      });// Perbaikan tombol BATAL Edit Judul SK
-document.addEventListener('click', function(event) {
-    const tombol = event.target.closest('#batalEditJudulSK');
+      });
+    }
 
-    if (!tombol) return;
-
-    event.preventDefault();
-
-    const dialog = document.getElementById('dialogEditJudulSK');
-
-    if (dialog && dialog.open) {
+    // Perbaikan tombol BATAL Edit Judul SK
+    document.addEventListener('click', function (event) {
+      const tombol = event.target.closest('#batalEditJudulSK');
+      if (!tombol) return;
+      event.preventDefault();
+      const dialog = document.getElementById('dialogEditJudulSK');
+      if (dialog && dialog.open) {
         dialog.close();
-    }
-}, true);
-    }
+      }
+    }, true);
   })();
 </script>
 

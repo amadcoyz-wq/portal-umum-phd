@@ -1691,7 +1691,7 @@ formStatusBooking.addEventListener('submit', async (event) => {
     return;
   }
   const nomorRegisterDipilih = registerManual || pilihanRegister;
-  if (status === 'BERKAS DITERIMA' && !/^[1-9]\d*$/.test(nomorRegisterDipilih)) {
+  if (status === 'BERKAS DITERIMA' && !/^[1-9]\d*(?:\/\d{4})?$/.test(nomorRegisterDipilih)) {
     pesanStatusBooking.textContent = 'Pilih register dari daftar atau masukkan nomor register yang sudah terdaftar.';
     return;
   }

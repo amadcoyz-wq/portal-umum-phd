@@ -912,7 +912,7 @@
       const register = String(item?.nomorRegister ?? '').trim();
       const jenis = String(item?.jenisPHD ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
       const supported = /^(?:surat )?(?:keputusan|sk) (?:bupati|sekretaris daerah|sekda)$/.test(jenis);
-      if (!supported || !/^[1-9]\d{0,39}$/.test(register)) return '';
+      if (!supported || register.length > 40 || !/^[1-9]\d*(?:\/\d{4})?$/.test(register)) return '';
       const url = new URL('https://public-html-phd.amadcoyz.workers.dev/');
       url.searchParams.set('register', register);
       return url.href;

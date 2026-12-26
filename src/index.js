@@ -604,7 +604,7 @@ function buatWhatsappUrlStatus(opts) {
 async function handlePenelitiRequest(request, env, url) {
   if (url.pathname === "/api/peneliti/riwayat" && request.method === "GET") {
     const nomorRegister = String(url.searchParams.get("register") || "").trim();
-    if (!/^[1-9]\d*$/.test(nomorRegister)) {
+    if (!/^[1-9]\d*(?:\/\d{4})?$/.test(nomorRegister)) {
       return errorResponse("Nomor register tidak valid.", 400);
     }
     try {
@@ -740,7 +740,7 @@ async function handlePenelitiRequest(request, env, url) {
     const infoBaru = String(payload && payload.info || "").trim().toUpperCase();
     const tanggalBaru = String(payload && payload.tanggalBerkasNaik || "").trim();
 
-    if (!/^[1-9]\d*$/.test(nomorRegister)) {
+    if (!/^[1-9]\d*(?:\/\d{4})?$/.test(nomorRegister)) {
       return errorResponse("Nomor register tidak valid.", 400);
     }
     if (!PENELITI_ALLOWED_INFO.has(infoBaru)) {
