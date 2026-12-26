@@ -157,7 +157,7 @@ form.addEventListener('submit', async function(event) {
 
     // Mengosongkan formulir setelah berhasil
     form.reset();
-    await muatPermohonanBelumAdaPeneliti();
+    await tampilkanRegister(tabMenuAktif || 'permohonan', { forceRefresh: true });
 
 
   } catch (error) {
@@ -483,7 +483,7 @@ function renderPermohonanBelumAdaPeneliti(data) {
         if (!res || !res.success) {
           throw new Error(res?.message || 'Gagal menyimpan peneliti.');
         }
-        await tampilkanRegister('permohonan');
+        await tampilkanRegister(tabMenuAktif || 'permohonan', { forceRefresh: true });
         const statusEl = document.getElementById('statusRegister');
         if (statusEl) {
           statusEl.textContent = 'Peneliti register ' + register + ' berhasil disimpan (' + penelitiDipilih + '). ' + statusEl.textContent;
@@ -920,7 +920,7 @@ function renderMonitoringSK() {
               if (!out || !out.success) {
                 throw new Error(out?.message || 'Gagal mengubah tanda tangan.');
               }
-              await tampilkanRegister('skSelesai');
+              await tampilkanRegister(tabMenuAktif === 'skSekda' ? 'skSekda' : 'skSelesai', { forceRefresh: true });
               document.getElementById('statusRegister').textContent = out.message;
             } catch (error) {
               cek.checked = !value;
@@ -1008,7 +1008,53 @@ function renderMonitoringSK() {
   if (tabSKAktif) cariDataRegister();
 }
 
+let dataSudahDimuat = false;
+let tabMenuAktif = '';
+let tabTerenderTabel = '';
+let permintaanMuatData = 0;
+const statePerTab = {
+  permohonan: { query: '', scrollTop: 0, scrollLeft: 0 },
+  skSelesai: { query: '', scrollTop: 0, scrollLeft: 0 },
+  skSekda: { query: '', scrollTop: 0, scrollLeft: 0 },
+  booking: { query: '', scrollTop: 0, scrollLeft: 0 }
+};
+const statusDefaultPerTab = {
+  permohonan: '',
+  skSelesai: '',
+  skSekda: '',
+  booking: ''
+};
+
+function getScrollContainerTab(jenis) {
+  if (jenis === 'skSelesai') return document.getElementById('monitorSKBupati');
+  if (jenis === 'skSekda') return document.getElementById('monitorSKSekda');
+  return document.getElementById('wrapTabelRegister');
+}
+
+function simpanStateTabAktif() {
+  if (!tabMenuAktif || !statePerTab[tabMenuAktif]) return;
+  const inputCari = document.getElementById('cariRegister');
+  if (inputCari) statePerTab[tabMenuAktif].query = inputCari.value;
+  const scroller = getScrollContainerTab(tabMenuAktif);
+  if (scroller && !scroller.hidden) {
+    statePerTab[tabMenuAktif].scrollTop = scroller.scrollTop;
+    statePerTab[tabMenuAktif].scrollLeft = scroller.scrollLeft;
+  }
+}
+
+function pulihkanScrollTab(jenis) {
+  const st = statePerTab[jenis];
+  if (!st) return;
+  requestAnimationFrame(() => {
+    const scroller = getScrollContainerTab(jenis);
+    if (!scroller) return;
+    scroller.scrollTop = st.scrollTop || 0;
+    scroller.scrollLeft = st.scrollLeft || 0;
+  });
+}
+
 async function tampilkanRegister(jenis) {
+  const opsi = arguments.length > 1 && arguments[1] ? arguments[1] : {};
 
   const status = document.getElementById('statusRegister');
   const header = document.getElementById('headerRegister');
@@ -1018,6 +1064,7 @@ async function tampilkanRegister(jenis) {
   const btn2 = document.getElementById('btnSKSelesai');
   const btnSekda = document.getElementById('btnSKSekda');
   const btn3 = document.getElementById('btnBookingTanggal');
+  const btnRefresh = document.getElementById('btnMuatUlangData');
   const isModeSK = jenis === 'skSelesai' || jenis === 'skSekda';
   const aksiBooking = document.getElementById('aksiBooking');
   const aksiSKSelesai = document.getElementById('aksiSKSelesai');
@@ -1025,7 +1072,16 @@ async function tampilkanRegister(jenis) {
   const wrapTabel = document.getElementById('wrapTabelRegister');
   const searchRegisterWrap = document.getElementById('searchRegisterWrap');
   const searchRegisterHome = document.getElementById('searchRegisterHome');
-  const searchSKSlot = document.getElementById('searchSKSlot');
+  const inputCari = document.getElementById('cariRegister');
+
+  // Simpan kata kunci pencarian dan posisi scroll tab sebelum berpindah.
+  if (tabMenuAktif && tabMenuAktif !== jenis) {
+    simpanStateTabAktif();
+  }
+
+  const forceRefresh = Boolean(opsi && opsi.forceRefresh === true);
+  const perluFetch = forceRefresh || !dataSudahDimuat;
+  tabMenuAktif = jenis;
 
   // Sorot tab aktif dengan gaya tombol klasik; tidak mengubah alur data.
   [
@@ -1038,33 +1094,92 @@ async function tampilkanRegister(jenis) {
     tombol.setAttribute('aria-pressed', String(aktif));
   });
 
-  // Gunakan satu kotak pencarian yang sama: posisinya berpindah sesuai menu aktif.
-  if (isModeSK) {
-    searchSKSlot.appendChild(searchRegisterWrap);
-  } else {
+  // Jaga posisi kotak pencarian selalu konsisten di atas agar tidak melompat antar tab.
+  if (searchRegisterHome && searchRegisterWrap && searchRegisterWrap.parentElement !== searchRegisterHome) {
     searchRegisterHome.appendChild(searchRegisterWrap);
   }
 
-  btn1.disabled = true;
-  btn2.disabled = true;
-  if (btnSekda) btnSekda.disabled = true;
-  btn3.disabled = true;
   aksiBooking.hidden = jenis !== 'booking';
   aksiSKSelesai.hidden = !isModeSK;
   monitorSK.hidden = !isModeSK;
   wrapTabel.hidden = isModeSK;
 
-  status.textContent = 'Memuat data...';
+  // Pindah tab instan dari cache tanpa memuat ulang Spreadsheet.
+  if (!perluFetch) {
+    const queryTab = statePerTab[jenis] ? statePerTab[jenis].query : '';
+    if (inputCari) inputCari.value = queryTab;
 
-  header.innerHTML = '';
-  isi.innerHTML = '';
+    if (isModeSK) {
+      const targetTab = jenis === 'skSekda' ? 'SEKDA' : 'BUPATI';
+      const targetEl = document.getElementById(targetTab === 'SEKDA' ? 'monitorSKSekda' : 'monitorSKBupati');
+      pilihTabSK(targetTab);
+      if (targetEl && !targetEl.children.length) {
+        renderMonitoringSK();
+      }
+      if (!statusDefaultPerTab[jenis]) {
+        const bupatiCount = cacheSKSelesai.filter(r => {
+          const reg = cachePermohonan.find(x => String(x[0] || '').trim() === String(r[0] || '').trim());
+          return reg && String(reg[5] || '').toUpperCase() === 'SURAT KEPUTUSAN BUPATI';
+        }).length;
+        const sekdaCount = cacheSKSelesai.filter(r => {
+          const reg = cachePermohonan.find(x => String(x[0] || '').trim() === String(r[0] || '').trim());
+          return reg && String(reg[5] || '').toUpperCase() === 'SURAT KEPUTUSAN SEKRETARIS DAERAH';
+        }).length;
+        statusDefaultPerTab[jenis] = targetTab === 'SEKDA'
+          ? 'Buku Nomor SK Sekretaris Daerah: ' + sekdaCount + ' SK Sekda tercatat (' + bupatiCount + ' SK Bupati pada menu SK SELESAI).'
+          : 'Buku Nomor SK Bupati: ' + bupatiCount + ' SK Bupati tercatat (' + sekdaCount + ' SK Sekda pada menu SK SEKRETARIS DAERAH).';
+      }
+      status.dataset.defaultText = statusDefaultPerTab[jenis];
+      cariDataRegister();
+      pulihkanScrollTab(jenis);
+      return;
+    }
+
+    if (tabTerenderTabel === jenis && isi.children.length > 0) {
+      status.dataset.defaultText = statusDefaultPerTab[jenis] || status.dataset.defaultText || '';
+      cariDataRegister();
+      pulihkanScrollTab(jenis);
+      return;
+    }
+  }
+
+  const tokenMuat = ++permintaanMuatData;
+  if (perluFetch) {
+    btn1.disabled = true;
+    btn2.disabled = true;
+    if (btnSekda) btnSekda.disabled = true;
+    btn3.disabled = true;
+    if (btnRefresh) {
+      btnRefresh.disabled = true;
+      btnRefresh.textContent = 'MEMUAT...';
+    }
+    status.textContent = 'Memuat data terbaru...';
+    if (!dataSudahDimuat) {
+      header.innerHTML = '';
+      isi.innerHTML = '';
+    }
+  }
 
   try {
+    let data;
+    if (perluFetch) {
+      const hasil = await window.api.ambilDataRegister();
+      if (tokenMuat !== permintaanMuatData) return;
 
-    const hasil = await window.api.ambilDataRegister();
+      if (!hasil.success) {
+        throw new Error(hasil.message);
+      }
 
-    if (!hasil.success) {
-      throw new Error(hasil.message);
+      cachePermohonan = hasil.permohonan || [];
+      cacheBooking = hasil.booking || [];
+      cacheSKSelesai = hasil.skSelesai || [];
+      dataSudahDimuat = true;
+      tabTerenderTabel = '';
+      renderPermohonanBelumAdaPeneliti(cachePermohonan);
+      // Segarkan cache tampilan SK jika pernah dirender atau sedang berada di tab SK.
+      if (isModeSK || document.getElementById('monitorSKBupati').children.length > 0) {
+        renderMonitoringSK();
+      }
     }
 
     const kolom = jenis === 'permohonan'
@@ -1073,11 +1188,38 @@ async function tampilkanRegister(jenis) {
         ? kolomBooking
         : kolomSelesai;
 
-    const data = jenis === 'permohonan'
-      ? hasil.permohonan
+    data = jenis === 'permohonan'
+      ? cachePermohonan
       : jenis === 'booking'
-        ? (hasil.booking || [])
-        : hasil.skSelesai;
+        ? cacheBooking
+        : cacheSKSelesai;
+
+    if (isModeSK) {
+      const targetTab = jenis === 'skSekda' ? 'SEKDA' : 'BUPATI';
+      pilihTabSK(targetTab);
+      if (!perluFetch) renderMonitoringSK();
+      const bupatiCount = cacheSKSelesai.filter(r => {
+        const reg=cachePermohonan.find(x=>String(x[0]||'').trim()===String(r[0]||'').trim());
+        return reg && String(reg[5]||'').toUpperCase()==='SURAT KEPUTUSAN BUPATI';
+      }).length;
+      const sekdaCount = cacheSKSelesai.filter(r => {
+        const reg=cachePermohonan.find(x=>String(x[0]||'').trim()===String(r[0]||'').trim());
+        return reg && String(reg[5]||'').toUpperCase()==='SURAT KEPUTUSAN SEKRETARIS DAERAH';
+      }).length;
+      const teksStatusSK = targetTab === 'SEKDA'
+        ? 'Buku Nomor SK Sekretaris Daerah: ' + sekdaCount + ' SK Sekda tercatat (' + bupatiCount + ' SK Bupati pada menu SK SELESAI).'
+        : 'Buku Nomor SK Bupati: ' + bupatiCount + ' SK Bupati tercatat (' + sekdaCount + ' SK Sekda pada menu SK SEKRETARIS DAERAH).';
+      statusDefaultPerTab[jenis] = teksStatusSK;
+      status.textContent = teksStatusSK;
+      status.dataset.defaultText = teksStatusSK;
+      if (inputCari) inputCari.value = statePerTab[jenis] ? statePerTab[jenis].query : '';
+      cariDataRegister();
+      pulihkanScrollTab(jenis);
+      return;
+    }
+
+    header.innerHTML = '';
+    isi.innerHTML = '';
 
     const tabelRegister = document.getElementById('tabelRegister');
     const colgroupLama = tabelRegister.querySelector('colgroup[data-permohonan-widths="true"]');
@@ -1097,30 +1239,6 @@ async function tampilkanRegister(jenis) {
         colgroup.appendChild(col);
       });
       tabelRegister.insertBefore(colgroup, header);
-    }
-
-    cachePermohonan = hasil.permohonan || [];
-    cacheBooking = hasil.booking || [];
-    cacheSKSelesai = hasil.skSelesai || [];
-    renderPermohonanBelumAdaPeneliti(cachePermohonan);
-
-    if (isModeSK) {
-      const targetTab = jenis === 'skSekda' ? 'SEKDA' : 'BUPATI';
-      pilihTabSK(targetTab);
-      renderMonitoringSK();
-      const bupatiCount = cacheSKSelesai.filter(r => {
-        const reg=cachePermohonan.find(x=>String(x[0]||'').trim()===String(r[0]||'').trim());
-        return reg && String(reg[5]||'').toUpperCase()==='SURAT KEPUTUSAN BUPATI';
-      }).length;
-      const sekdaCount = cacheSKSelesai.filter(r => {
-        const reg=cachePermohonan.find(x=>String(x[0]||'').trim()===String(r[0]||'').trim());
-        return reg && String(reg[5]||'').toUpperCase()==='SURAT KEPUTUSAN SEKRETARIS DAERAH';
-      }).length;
-      status.textContent = targetTab === 'SEKDA'
-        ? 'Buku Nomor SK Sekretaris Daerah: ' + sekdaCount + ' SK Sekda tercatat (' + bupatiCount + ' SK Bupati pada menu SK SELESAI).'
-        : 'Buku Nomor SK Bupati: ' + bupatiCount + ' SK Bupati tercatat (' + sekdaCount + ' SK Sekda pada menu SK SEKRETARIS DAERAH).';
-      status.dataset.defaultText = status.textContent;
-      return;
     }
 
     const trHeader = document.createElement('tr');
@@ -1314,7 +1432,7 @@ async function tampilkanRegister(jenis) {
                 sudahDitandatangani: nilaiBaru
               });
               if (!respons || !respons.success) throw new Error(respons?.message || 'Status tanda tangan gagal diperbarui.');
-              await tampilkanRegister('skSelesai');
+              await tampilkanRegister(tabMenuAktif === 'skSekda' ? 'skSekda' : 'skSelesai', { forceRefresh: true });
               document.getElementById('statusRegister').textContent = respons.message;
             } catch (error) {
               cek.checked = !nilaiBaru;
@@ -1345,6 +1463,8 @@ async function tampilkanRegister(jenis) {
 
     });
 
+    tabTerenderTabel = jenis;
+
     status.textContent = jenis === 'permohonan'
       ? 'Jumlah data: ' + dataTampil.length + ' — nomor register terbesar ditampilkan terlebih dahulu.'
       : 'Jumlah data: ' + dataTampil.length;
@@ -1353,8 +1473,11 @@ async function tampilkanRegister(jenis) {
       status.textContent = 'Belum ada data.';
     }
 
+    statusDefaultPerTab[jenis] = status.textContent;
     status.dataset.defaultText = status.textContent;
+    if (inputCari) inputCari.value = statePerTab[jenis] ? statePerTab[jenis].query : '';
     cariDataRegister();
+    pulihkanScrollTab(jenis);
 
   } catch (error) {
 
@@ -1363,10 +1486,16 @@ async function tampilkanRegister(jenis) {
 
   } finally {
 
-    btn1.disabled = false;
-    btn2.disabled = false;
-    if (btnSekda) btnSekda.disabled = false;
-    btn3.disabled = false;
+    if (tokenMuat === permintaanMuatData) {
+      btn1.disabled = false;
+      btn2.disabled = false;
+      if (btnSekda) btnSekda.disabled = false;
+      btn3.disabled = false;
+      if (btnRefresh) {
+        btnRefresh.disabled = false;
+        btnRefresh.textContent = '↻ MUAT ULANG';
+      }
+    }
 
   }
 
@@ -1393,6 +1522,30 @@ document.getElementById('btnBookingTanggal')
   .addEventListener('click', () => {
     tampilkanRegister('booking');
   });
+
+const tombolMuatUlangData = document.getElementById('btnMuatUlangData');
+if (tombolMuatUlangData) {
+  tombolMuatUlangData.addEventListener('click', () => {
+    simpanStateTabAktif();
+    tampilkanRegister(tabMenuAktif || 'permohonan', { forceRefresh: true });
+  });
+}
+
+// Pintasan keyboard cepat untuk berpindah menu utama (nonaktif saat dialog terbuka).
+document.addEventListener('keydown', (event) => {
+  if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (document.querySelector('dialog[open]')) return;
+  const mapTab = {
+    '1': 'permohonan',
+    '2': 'skSelesai',
+    '3': 'skSekda',
+    '4': 'booking'
+  };
+  const tujuan = mapTab[event.key];
+  if (!tujuan) return;
+  event.preventDefault();
+  tampilkanRegister(tujuan);
+});
 
 /****************************************
  * TAHAP 9A - BOOKING TANGGAL
@@ -1580,7 +1733,7 @@ formBooking.addEventListener('submit', async (event) => {
       : await window.api.simpanBooking(data);
     if (!hasil || !hasil.success) throw new Error(hasil?.message || 'Booking gagal disimpan.');
     dialogBooking.close();
-    await tampilkanRegister('booking');
+    await tampilkanRegister('booking', { forceRefresh: true });
     document.getElementById('statusRegister').textContent =
       (kodeEdit ? 'Booking berhasil diperbarui. ' : 'Booking berhasil disimpan dengan kode ' + hasil.kodeBooking + '. ') +
       document.getElementById('statusRegister').textContent;
@@ -1713,9 +1866,9 @@ formStatusBooking.addEventListener('submit', async (event) => {
     if (!hasil || !hasil.success) throw new Error(hasil?.message || 'Status booking gagal diperbarui.');
     dialogStatusBooking.close();
     const dariMenuSK = modeIsiBookingSK;
-    const kembaliKe = dariMenuSK ? 'skSelesai' : 'booking';
+    const kembaliKe = dariMenuSK ? (tabMenuAktif === 'skSekda' ? 'skSekda' : 'skSelesai') : 'booking';
     modeIsiBookingSK = false;
-    await tampilkanRegister(kembaliKe);
+    await tampilkanRegister(kembaliKe, { forceRefresh: true });
     document.getElementById('statusRegister').textContent = hasil.message ||
       (dariMenuSK ? 'Data SK berhasil dilengkapi.' : 'Status booking berhasil diperbarui.');
   } catch (error) {
@@ -1938,7 +2091,7 @@ formSKSelesai.addEventListener('submit', async event => {
     const hasil = await window.api.simpanSKSelesai(data);
     if (!hasil || !hasil.success) throw new Error(hasil?.message || 'Data SK gagal disimpan.');
     dialogSKSelesai.close();
-    await tampilkanRegister('skSelesai');
+    await tampilkanRegister(tabMenuAktif === 'skSekda' ? 'skSekda' : 'skSelesai', { forceRefresh: true });
     document.getElementById('statusRegister').textContent =
       'SK berhasil dicatat. Register ' + hasil.nomorRegister + ', nomor produk hukum ' +
       hasil.nomorProdukHukum + ', tanggal ' + formatTanggalRingkasSK(hasil.tanggalPenetapan) +
@@ -2023,7 +2176,7 @@ formEditTanggalSK.addEventListener('submit', async event => {
     });
     if (!hasil || !hasil.success) throw new Error(hasil?.message || 'Tanggal penetapan gagal diperbarui.');
     dialogEditTanggalSK.close();
-    await tampilkanRegister('skSelesai');
+    await tampilkanRegister(tabMenuAktif === 'skSekda' ? 'skSekda' : 'skSelesai', { forceRefresh: true });
     document.getElementById('statusRegister').textContent = hasil.message +
       ' Register ' + hasil.nomorRegister + ', nomor SK ' + hasil.nomorProdukHukum +
       ', tanggal baru ' + formatTanggalRingkasSK(hasil.tanggalPenetapan) + '.';
@@ -2137,7 +2290,7 @@ formEditJudulSK.addEventListener('submit', async event => {
     if (!hasil || !hasil.success) throw new Error(hasil?.message || 'Judul produk hukum gagal diperbarui.');
 
     dialogEditJudulSK.close();
-    await tampilkanRegister('skSelesai');
+    await tampilkanRegister(tabMenuAktif === 'skSekda' ? 'skSekda' : 'skSelesai', { forceRefresh: true });
     document.getElementById('statusRegister').textContent = hasil.message +
       ' Register ' + hasil.nomorRegister + ', nomor SK ' + hasil.nomorProdukHukum +
       (hasil.bookingUpdated ? '. Booking terkait juga diperbarui.' : '. Tidak ada booking aktif terkait.');
@@ -2216,11 +2369,19 @@ function cariDataRegister() {
 }
 
 document.getElementById('cariRegister')
-  .addEventListener('input', cariDataRegister);
+  .addEventListener('input', () => {
+    if (tabMenuAktif && statePerTab[tabMenuAktif]) {
+      statePerTab[tabMenuAktif].query = document.getElementById('cariRegister').value;
+    }
+    cariDataRegister();
+  });
 
 document.getElementById('btnResetCari')
   .addEventListener('click', () => {
     document.getElementById('cariRegister').value = '';
+    if (tabMenuAktif && statePerTab[tabMenuAktif]) {
+      statePerTab[tabMenuAktif].query = '';
+    }
     cariDataRegister();
   });
 
@@ -2525,7 +2686,7 @@ formEdit.addEventListener('submit', async e => {
     const hasil = await window.api.editDataRegister(data);
     if (!hasil.success) throw new Error(hasil.message || 'Gagal menyimpan.');
     dialogEdit.close();
-    await tampilkanRegister('permohonan');
+    await tampilkanRegister(tabMenuAktif || 'permohonan', { forceRefresh: true });
     const status = document.getElementById('statusRegister');
     status.textContent = 'Perubahan tersimpan. ' + status.textContent;
   } catch (error) {

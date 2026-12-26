@@ -557,6 +557,10 @@ button:disabled {opacity:.55;cursor:wait;}
   max-width: none;
   margin: 10px 0 16px;
 }
+#searchSKSlot:empty {
+  display: none;
+  margin: 0;
+}
 #searchSKSlot #searchRegisterWrap {
   margin-top: 0 !important;
 }
@@ -1196,7 +1200,7 @@ button:disabled {opacity:.55;cursor:wait;}
     border: 1px solid #808080;
     background: #D4D0C8;
   }
-  #btnPermohonan, #btnSKSelesai, #btnBookingTanggal {
+  #btnPermohonan, #btnSKSelesai, #btnSKSekda, #btnBookingTanggal {
     flex: 0 1 auto;
     min-width: 112px;
     padding: 6px 9px !important;
@@ -1205,16 +1209,23 @@ button:disabled {opacity:.55;cursor:wait;}
     color: #000 !important;
     font-weight: bold !important;
   }
-  #btnPermohonan.active, #btnSKSelesai.active, #btnBookingTanggal.active {
+  #btnPermohonan.active, #btnSKSelesai.active, #btnSKSekda.active, #btnBookingTanggal.active {
     border-top: 2px solid #404040 !important;
     border-left: 2px solid #404040 !important;
     border-right: 2px solid #fff !important;
     border-bottom: 2px solid #fff !important;
-    background: #ECE9D8 !important;
+    background: #0A246A !important;
+    color: #fff !important;
+  }
+  #btnMuatUlangData {
+    margin-left: auto !important;
+    padding: 6px 9px !important;
+    font-weight: bold !important;
     color: #0A246A !important;
+    white-space: nowrap;
   }
   #btnResetDataOperasional {
-    margin-left: auto !important;
+    margin-left: 0 !important;
     color: #800000 !important;
     font-weight: bold !important;
   }
@@ -1714,20 +1725,24 @@ button:disabled {opacity:.55;cursor:wait;}
 
     <nav class="admin-menu" aria-label="Menu administrasi">
 
-      <button type="button" id="btnPermohonan" aria-pressed="false">
+      <button type="button" id="btnPermohonan" aria-pressed="false" title="Pintasan keyboard: Alt+1">
         PERMOHONAN KOREKSI
       </button>
 
-      <button type="button" id="btnSKSelesai" aria-pressed="false">
+      <button type="button" id="btnSKSelesai" aria-pressed="false" title="Pintasan keyboard: Alt+2">
         SK SELESAI
       </button>
 
-      <button type="button" id="btnSKSekda" aria-pressed="false">
+      <button type="button" id="btnSKSekda" aria-pressed="false" title="Pintasan keyboard: Alt+3">
         SK SEKRETARIS DAERAH
       </button>
 
-      <button type="button" id="btnBookingTanggal" aria-pressed="false">
+      <button type="button" id="btnBookingTanggal" aria-pressed="false" title="Pintasan keyboard: Alt+4">
         BOOKING TANGGAL
+      </button>
+
+      <button type="button" id="btnMuatUlangData" title="Ambil data terbaru dari Google Spreadsheet">
+        ↻ MUAT ULANG
       </button>
 
       <button type="button" id="btnResetDataOperasional"
