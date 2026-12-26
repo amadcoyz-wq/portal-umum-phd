@@ -2209,74 +2209,72 @@ button:disabled {opacity:.55;cursor:wait;}
 
 <dialog id="helpDialog" aria-labelledby="helpDialogTitle">
   <div class="help-header">
-    <h2 id="helpDialogTitle">Pusat Bantuan – Pengelolaan Data SK</h2>
+    <h2 id="helpDialogTitle">Pusat Bantuan – Operasional ADMIN PHD</h2>
     <button type="button" id="btnCloseHelp">TUTUP</button>
   </div>
   <div class="help-content">
-    <p>Gunakan panduan ini ketika melakukan pemeriksaan atau perubahan data administrasi produk hukum. Utamakan perubahan melalui fitur aplikasi. Pengeditan langsung pada spreadsheet hanya dilakukan jika benar-benar diperlukan dan sudah mendapat persetujuan pejabat yang berwenang.</p>
+    <p>Panduan singkat pengelolaan <strong>Portal Pelayanan PHD</strong> (Bagian Hukum Setda Kab. Hulu Sungai Tengah), notifikasi WhatsApp otomatis (Fonnte), perubahan kontak, dan tutup buku tahunan.</p>
 
-    <h3>1. Kenali tab dan kolom yang saling terhubung</h3>
+    <h3>1. Tab Utama &amp; Kolom Penting</h3>
     <div class="help-table-wrap">
       <table class="help-table">
-        <thead><tr><th>Tab</th><th>Kolom penting</th><th>Fungsi</th></tr></thead>
+        <thead><tr><th>Tab</th><th>Kolom Penting</th><th>Fungsi</th></tr></thead>
         <tbody>
-          <tr><td>PERMOHONAN KOREKSI</td><td>A – Nomor Register<br>F – Jenis PHD<br>G – Judul Produk Hukum</td><td>Identitas register dan sumber judul pada data permohonan/QR.</td></tr>
-          <tr><td>SK SELESAI</td><td>A – Nomor Register<br>B – Nomor Produk Hukum<br>C – Tanggal Penetapan<br>D – Judul Produk Hukum<br>E – Sudah Ditandatangani</td><td>Catatan resmi SK yang sudah selesai dicatat.</td></tr>
-          <tr><td>BOOKING TANGGAL</td><td>A – Kode Booking<br>C – Jenis PHD<br>E – Judul Produk Hukum<br>F – Tanggal Booking<br>G – Nomor Register<br>H – Status Booking<br>J – Nomor Produk Hukum</td><td>Data pemesanan nomor dan tanggal penetapan.</td></tr>
-          <tr><td>RIWAYAT PERUBAHAN SK</td><td>A sampai G</td><td>Catatan perubahan tanggal, nomor register, jenis PHD, nomor SK, tanggal lama/baru, dan alasan.</td></tr>
-          <tr><td>RIWAYAT PERUBAHAN JUDUL SK</td><td>A sampai J</td><td>Catatan judul lama pada register dan SK, judul baru, booking yang diperbarui, petugas, dan alasan perubahan.</td></tr>
+          <tr><td>PERMOHONAN KOREKSI</td><td>A – No. Register, B – Tgl Input, H – Pemohon, I – No. HP, J – Link QR, K – Status, L – Peneliti, N – Token QR, O – Kontak Peneliti</td><td>Data utama permohonan, status proses, dan pelacakan QR.</td></tr>
+          <tr><td>SK SELESAI / SK SEKDA</td><td>A – No. Register, B – No. SK, C – Tgl Penetapan, D – Judul, E – Sudah Ditandatangani</td><td>Buku nomor resmi SK Bupati dan SK Sekretaris Daerah.</td></tr>
+          <tr><td>BOOKING TANGGAL</td><td>A – Kode Booking, C – Jenis PHD, E – Judul, F – Tgl Booking, G – No. Register, H – Status, J – No. SK</td><td>Pemesanan nomor &amp; tanggal penetapan SK.</td></tr>
+          <tr><td>RIWAYAT BERKAS</td><td>A – No. Register, B – Tanggal, C – Keterangan, D – Peneliti</td><td>Catatan otomatis masuk berkas, perubahan status, peneliti, SK, dan booking.</td></tr>
         </tbody>
       </table>
     </div>
+    <div class="help-warning"><strong>Jangan ubah sembarangan:</strong> kolom <strong>A</strong> (No. Register), <strong>J</strong> (Link QR), dan <strong>N</strong> (Token QR) pada <code>PERMOHONAN KOREKSI</code>.</div>
 
-    <h3>2. Jika perlu menukar atau memperbaiki judul produk hukum</h3>
+    <h3>2. Notifikasi WhatsApp Otomatis (Fonnte)</h3>
+    <p>Semua saklar disimpan di <strong>Apps Script → Setelan Proyek → Properti Skrip (Script Properties)</strong>. Isi <code>true</code> untuk mengaktifkan atau <code>false</code> untuk mematikan.</p>
+    <div class="help-table-wrap">
+      <table class="help-table">
+        <thead><tr><th>Nama Properti</th><th>Fungsi</th></tr></thead>
+        <tbody>
+          <tr><td><code>FONNTE_TOKEN</code></td><td>Token device dari dashboard Fonnte (wajib ada agar pengiriman jalan).</td></tr>
+          <tr><td><code>FONNTE_AUTO_REGISTER</code></td><td>Kirim bukti Nomor Register &amp; link cek status ke pemohon saat berkas baru masuk.</td></tr>
+          <tr><td><code>FONNTE_AUTO_PENELITI</code></td><td>Kirim info penugasan berkas ke peneliti saat nama peneliti diubah admin.</td></tr>
+          <tr><td><code>FONNTE_AUTO_PENUGASAN_PEMOHON</code></td><td>Kirim nama &amp; kontak WA peneliti ke pemohon saat nama peneliti diubah admin.</td></tr>
+          <tr><td><code>FONNTE_AUTO_NAIK</code></td><td>Kirim pembaruan status ke pemohon saat status berubah menjadi <strong>NAIK KE ...</strong> (teks status otomatis tebal).</td></tr>
+          <tr><td><code>FONNTE_TEST_TARGET</code></td><td>Nomor WA uji coba saat menjalankan fungsi <code>tesKirimWAFonnte</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="help-info"><strong>Tips keamanan nomor:</strong> gunakan nomor khusus kantor (bukan nomor pribadi utama), jangan dipakai broadcast massal, dan aktifkan <strong>Autoread = On</strong> di Fonnte jika memakai balasan otomatis (<code>Autoreply</code>). Setiap perubahan di <code>Code.gs</code> wajib diikuti <strong>Deploy → Kelola deployment → Versi baru</strong>.</div>
+
+    <h3>3. Jika Nomor WhatsApp Kantor (Fonnte) Diganti</h3>
     <ol>
-      <li>Buka menu <strong>SK SELESAI</strong>, cari nomor SK berdasarkan nomor register, lalu pilih tombol <strong>EDIT JUDUL</strong>.</li>
-      <li>Periksa judul pada PERMOHONAN KOREKSI dan SK SELESAI sebelum mengetik judul baru.</li>
-      <li>Masukkan judul baru sesuai dokumen resmi, nama petugas (opsional), dan alasan perubahan minimal 5 karakter.</li>
-      <li>Jika SK sudah ditandatangani, centang konfirmasi bahwa perubahan memiliki dasar administrasi yang sah.</li>
-      <li>Simpan. Aplikasi memperbarui PERMOHONAN KOREKSI kolom G, SK SELESAI kolom D, serta BOOKING TANGGAL kolom E jika terdapat booking aktif.</li>
-      <li>Jika menukar judul dua SK, lakukan EDIT JUDUL pada masing-masing nomor register satu per satu. Setiap perubahan dicatat tersendiri.</li>
-    </ol>
-    <div class="help-info"><strong>Periksa hasilnya:</strong> judul pada PERMOHONAN KOREKSI, SK SELESAI, BOOKING TANGGAL (jika ada booking), tampilan aplikasi, QR, dan hasil cetak harus konsisten. Riwayat tersimpan pada tab RIWAYAT PERUBAHAN JUDUL SK.</div>
-
-    <h3>3. Jika perlu mengubah atau menukar tanggal penetapan</h3>
-    <ul>
-      <li>Utamakan tombol <strong>EDIT TANGGAL</strong> pada menu SK SELESAI. Fitur ini memeriksa urutan kalender, memperbarui tanggal booking yang terkait, dan mencatat riwayat perubahan.</li>
-      <li>Jika terpaksa mengedit langsung di spreadsheet, ubah kolom C pada SK SELESAI dan kolom F pada BOOKING TANGGAL yang memiliki nomor register serta nomor SK yang sama. Jika tidak ada booking terkait, cukup perbarui catatan SK SELESAI.</li>
-      <li>Periksa semua nomor di antara rentang yang terdampak. Tanggal untuk nomor lebih kecil tidak boleh lebih akhir daripada tanggal nomor sesudahnya. Tanggal yang sama diperbolehkan.</li>
-      <li>Urutan diperiksa terpisah untuk SK Bupati dan SK Sekretaris Daerah serta untuk tahun penetapan yang sama.</li>
-      <li>Jika pertukaran dua tanggal menyebabkan nomor yang lebih kecil bertanggal lebih akhir daripada nomor yang lebih besar, jangan lakukan pertukaran tersebut sebelum ada penetapan administrasi dan penyesuaian resmi yang sah.</li>
-    </ul>
-    <div class="help-warning"><strong>Perhatian:</strong> jangan hanya menukar dua tanggal tanpa memeriksa nomor sebelum dan sesudahnya. Contohnya, menukar tanggal SK nomor 7 dan 9 dapat membalik urutan kalender dan menyebabkan validasi aplikasi gagal.</div>
-
-    <h3>4. Kolom yang tidak boleh diubah sembarangan</h3>
-    <ul>
-      <li><strong>PERMOHONAN KOREKSI:</strong> kolom A (Nomor Register), J (Link QR), dan N (Token QR).</li>
-      <li><strong>SK SELESAI:</strong> kolom A (Nomor Register), B (Nomor Produk Hukum), dan E (status tanda tangan).</li>
-      <li><strong>BOOKING TANGGAL:</strong> kolom A (Kode Booking), G (Nomor Register), H (Status Booking), dan J (Nomor Produk Hukum).</li>
-    </ul>
-    <p>Jangan menghapus, menggandakan, atau memindahkan baris secara keseluruhan. Jangan mengubah nomor register, nomor SK, kode booking, maupun status tanda tangan hanya untuk menukar judul atau tanggal.</p>
-
-    <h3>5. Cadangan dan pencatatan perubahan</h3>
-    <ol>
-      <li>Buat salinan/cadangan spreadsheet sebelum perubahan manual.</li>
-      <li>Catat nomor register, jenis PHD, nomor SK, judul/tanggal lama, judul/tanggal baru, alasan, tanggal perubahan, dan pihak yang menyetujui.</li>
-      <li>Perubahan tanggal melalui aplikasi akan dicatat pada RIWAYAT PERUBAHAN SK. Perubahan langsung di spreadsheet tidak otomatis membuat catatan riwayat.</li>
-      <li>Jika tanggal diubah langsung, catat perubahan secara manual pada RIWAYAT PERUBAHAN SK dengan mengisi kolom yang sesuai. Jangan menghapus riwayat lama.</li>
-      <li>Untuk SK yang sudah ditandatangani, lakukan perubahan hanya berdasarkan dasar administrasi dan persetujuan yang sah.</li>
+      <li>Buka dashboard <strong>Fonnte → menu Device</strong>, lalu klik <strong>Disconnect / Reset</strong> pada device lama.</li>
+      <li>Klik <strong>Connect</strong> → scan QR menggunakan WhatsApp nomor kantor baru sampai status <strong>Connect</strong>.</li>
+      <li><em>Jika token berubah / buat device baru:</em> salin token baru lalu perbarui nilai <code>FONNTE_TOKEN</code> di <strong>Script Properties</strong> Apps Script (tidak perlu mengubah kode atau deploy ulang).</li>
+      <li>Jalankan <code>tesKirimWAFonnte</code> di editor Apps Script untuk memastikan pesan uji terkirim.</li>
     </ol>
 
-    <h3>6. Pemeriksaan setelah perubahan</h3>
-    <ul>
-      <li>Muat ulang aplikasi dan pastikan data tampil sesuai spreadsheet.</li>
-      <li>Periksa kecocokan nomor register, jenis PHD, nomor SK, tanggal, judul, dan status tanda tangan.</li>
-      <li>Periksa booking terkait serta status nomor pada monitoring SK Selesai.</li>
-      <li>Periksa QR Code, lembar depan map, tanda terima, dan rekap/cetakan jika terdampak perubahan.</li>
-      <li>Jika data tidak sinkron atau muncul pesan validasi, hentikan perubahan lanjutan dan pulihkan dari cadangan atau minta pemeriksaan admin aplikasi.</li>
-    </ul>
+    <h3>4. Jika Peneliti Mengganti Nomor Kontak WhatsApp</h3>
+    <ol>
+      <li>Ubah nomor pada <code>KONTAK_WA_PENELITI</code> di <strong><code>Code.gs</code></strong> (~baris 168) → <strong>Simpan</strong> → <strong>Deploy Versi baru</strong>.</li>
+      <li>Samakan nomor tersebut pada <code>KONTAK_WA_PENELITI</code> di <strong><code>public/admin/renderer.js</code></strong> (~baris 7) → <strong>Commit changes</strong> di GitHub.</li>
+      <li>Untuk berkas lama yang masih berjalan dan telanjur menyimpan nomor lama di kolom <strong>O</strong>, ubah langsung sel kolom <strong>O</strong> atau klik <strong>Edit → Simpan</strong> ulang di menu Admin.</li>
+    </ol>
 
-    <div class="help-warning"><strong>Prinsip utama:</strong> spreadsheet adalah database aplikasi. Perubahan manual dapat memengaruhi tampilan, booking, validasi penomoran, QR, dan hasil cetak. Jika ragu, jangan mengedit langsung; konsultasikan dahulu dengan pengelola aplikasi.</div>
+    <h3>5. Tutup Buku &amp; Reset Data Awal Tahun</h3>
+    <ul>
+      <li><strong>Pertahankan Permohonan Desember 2026</strong> <em>(disarankan &amp; ringan)</em>: hanya menyimpan baris masuk Desember 2026 beserta riwayatnya. Jika ada berkas dari bulan sebelumnya (mis. November) yang masih lanjut, masukkan nomornya di kolom <strong>Tambahan Nomor Register</strong> lalu klik <strong>CEK STATUS</strong>.</li>
+      <li><strong>Pertahankan Semua Berkas Belum Selesai</strong>: menyimpan seluruh berkas 2026 yang belum berstatus <em>SK SUDAH SELESAI</em> atau <em>BATAL</em>.</li>
+      <li><strong>Reset Total</strong>: mengosongkan seluruh tab operasional hingga 0.</li>
+    </ul>
+    <div class="help-info">Sistem selalu membuat <strong>backup penuh di Google Drive</strong> sebelum satu baris pun dihapus. Jika opsi akhiran <strong>/2026</strong> dicentang (contoh: <code>469/2026</code>), penomoran Register dan SK tahun 2027 otomatis mulai bersih dari <strong>1</strong> sementara link QR pemohon tetap aktif.</div>
+
+    <h3>6. Halaman Peneliti &amp; Cetak Rekap SK Selesai</h3>
+    <ul>
+      <li>Peneliti dapat memilih status <strong>PERLU PERBAIKAN</strong> dan saat klik <strong>SIMPAN STATUS</strong> akan muncul pop-up <strong>Beritahu Pemohon</strong> (membuka template WA manual) atau <strong>Kembali</strong>.</li>
+      <li>Di ponsel, tampilan halaman peneliti otomatis menyembunyikan kartu KPI besar dan menampilkan filter status dalam bentuk <strong>dropdown</strong> agar lebih ringkas.</li>
+      <li>Hasil cetak <strong>Rekap SK Selesai</strong> menampilkan kolom <strong>NOMOR SK</strong> beserta tahun penetapan (contoh: <code>332 Tahun 2026</code>) tanpa kartu ringkasan, kolom register, maupun blok tanda tangan.</li>
+    </ul>
   </div>
 </dialog>
 
