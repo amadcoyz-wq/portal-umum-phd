@@ -35,7 +35,6 @@
       background: linear-gradient(120deg, var(--blue-dark), var(--blue));
       color: #fff;
       padding: 14px 20px;
-      box-shadow: 0 3px 14px rgba(22, 59, 126, 0.18);
     }
     .topbar-inner {
       width: min(1180px, calc(100% - 16px));
@@ -85,7 +84,6 @@
       border: 1px solid var(--line);
       border-radius: 14px;
       padding: 12px 16px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, .04);
       margin-bottom: 14px;
     }
     .picker-row {
@@ -191,15 +189,13 @@
       border-top: 3px solid #94a3b8;
       border-radius: 12px;
       padding: 11px 14px;
-      box-shadow: 0 3px 10px rgba(15, 23, 42, .03);
       cursor: pointer;
-      transition: transform .12s ease, box-shadow .12s ease;
       text-align: left;
       width: 100%;
       display: block;
     }
-    .kpi:hover { background: #fff; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(15, 23, 42, .07); }
-    .kpi.active { background: #f8fbff; box-shadow: 0 0 0 2px rgba(36, 89, 189, .24); }
+    .kpi:hover { background: #f8fafc; }
+    .kpi.active { background: #f8fbff; border-color: var(--blue); }
     .kpi-total { border-top-color: var(--blue-dark); }
     .kpi-proses { border-top-color: var(--orange); }
     .kpi-teliti { border-top-color: var(--violet); }
@@ -231,7 +227,6 @@
       border: 1px solid #d5e0ee;
       border-radius: 14px;
       padding: 15px 16px;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, .05);
       margin-bottom: 16px;
       display: grid;
       gap: 13px;
@@ -279,14 +274,9 @@
       padding: 7px 12px;
       border-radius: 9px;
       cursor: pointer;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
-      transition: transform .1s ease, box-shadow .12s ease;
+
     }
-    .pill:hover {
-      background: #f8fafc;
-      transform: translateY(-1px);
-      box-shadow: 0 3px 8px rgba(15, 23, 42, .08);
-    }
+    .pill:hover { background: #f8fafc; }
     .pill .cnt {
       font-size: 11px;
       padding: 1px 7px;
@@ -297,42 +287,42 @@
     }
 
     .pill-all { background: #fff; border-color: #cbd5e1; color: var(--ink); }
-    .pill-all.active { background: var(--blue-dark); border-color: #0f2957; color: #fff; box-shadow: 0 3px 10px rgba(22, 59, 126, .28); }
+    .pill-all.active { background: var(--blue-dark); border-color: #0f2957; color: #fff; }
     .pill-all.active .cnt { background: rgba(255, 255, 255, .24); color: #fff; }
 
     .pill-proses { background: #fff7ed; border-color: #fdba74; color: #c2410c; }
     .pill-proses .cnt { background: #ffedd5; color: #c2410c; }
     .pill-proses:hover { background: #ffedd5; }
-    .pill-proses.active { background: var(--orange); border-color: #c2410c; color: #fff; box-shadow: 0 3px 10px rgba(234, 88, 12, .3); }
+    .pill-proses.active { background: var(--orange); border-color: #c2410c; color: #fff; }
     .pill-proses.active .cnt { background: rgba(255, 255, 255, .25); color: #fff; }
 
     .pill-teliti { background: #f5f3ff; border-color: #c4b5fd; color: #6d28d9; }
     .pill-teliti .cnt { background: #ede9fe; color: #6d28d9; }
     .pill-teliti:hover { background: #ede9fe; }
-    .pill-teliti.active { background: var(--violet); border-color: #5b21b6; color: #fff; box-shadow: 0 3px 10px rgba(109, 40, 217, .28); }
+    .pill-teliti.active { background: var(--violet); border-color: #5b21b6; color: #fff; }
     .pill-teliti.active .cnt { background: rgba(255, 255, 255, .25); color: #fff; }
 
     .pill-naik { background: #fffbeb; border-color: #fcd34d; color: #b45309; }
     .pill-naik .cnt { background: #fef3c7; color: #b45309; }
     .pill-naik:hover { background: #fef3c7; }
-    .pill-naik.active { background: var(--amber); border-color: #b45309; color: #fff; box-shadow: 0 3px 10px rgba(217, 119, 6, .28); }
+    .pill-naik.active { background: var(--amber); border-color: #b45309; color: #fff; }
     .pill-naik.active .cnt { background: rgba(255, 255, 255, .25); color: #fff; }
 
     .pill-selesai { background: #f0fdf4; border-color: #86efac; color: #166534; }
     .pill-selesai .cnt { background: #dcfce7; color: #166534; }
     .pill-selesai:hover { background: #dcfce7; }
-    .pill-selesai.active { background: var(--green); border-color: #166534; color: #fff; box-shadow: 0 3px 10px rgba(21, 128, 61, .28); }
+    .pill-selesai.active { background: var(--green); border-color: #166534; color: #fff; }
     .pill-selesai.active .cnt { background: rgba(255, 255, 255, .25); color: #fff; }
 
     .pill-batal { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
     .pill-batal .cnt { background: #fee2e2; color: #b91c1c; }
     .pill-batal:hover { background: #fee2e2; }
-    .pill-batal.active { background: var(--red); border-color: #991b1b; color: #fff; box-shadow: 0 3px 10px rgba(185, 28, 28, .28); }
+    .pill-batal.active { background: var(--red); border-color: #991b1b; color: #fff; }
     .pill-batal.active .cnt { background: rgba(255, 255, 255, .25); color: #fff; }
     .pill-perbaikan { background: #fdf2f8; border-color: #f9a8d4; color: #be185d; }
     .pill-perbaikan .cnt { background: #fce7f3; color: #be185d; }
     .pill-perbaikan:hover { background: #fce7f3; }
-    .pill-perbaikan.active { background: #be185d; border-color: #9d174d; color: #fff; box-shadow: 0 3px 10px rgba(190, 24, 93, .26); }
+    .pill-perbaikan.active { background: #be185d; border-color: #9d174d; color: #fff; }
     .pill-perbaikan.active .cnt { background: rgba(255, 255, 255, .25); color: #fff; }
 
     .toolbar-controls {
@@ -397,14 +387,9 @@
       grid-template-columns: minmax(0, 1fr) 206px;
       gap: 18px;
       align-items: center;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, .055);
-      transition: transform .12s ease, box-shadow .15s ease, border-color .15s ease;
+
     }
-    .item-card:hover {
-      transform: translateY(-1px);
-      border-color: #c5d4e8;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, .08);
-    }
+    .item-card:hover { border-color: #b6c8e0; }
     .item-card.kat-proses { border-left-color: var(--orange); }
     .item-card.kat-teliti { border-left-color: var(--violet); }
     .item-card.kat-naik { border-left-color: var(--amber); }
@@ -793,7 +778,6 @@
     </div>
   </dialog>
 
-  <script src="/admin/admin-print.js"></script>
   <script>
     const DAFTAR_PENELITI_RESMI = [
       'HJ. WARNIDAH, SH',
@@ -1130,6 +1114,27 @@
       }
     }
 
+    let janjiAdminPrint = null;
+    function pastikanAdminPrintDimuat() {
+      if (window.adminPrint && typeof window.adminPrint.preview === 'function') {
+        return Promise.resolve();
+      }
+      if (!janjiAdminPrint) {
+        janjiAdminPrint = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = '/admin/admin-print.js';
+          s.async = true;
+          s.onload = () => resolve();
+          s.onerror = () => {
+            janjiAdminPrint = null;
+            reject(new Error('Mesin cetak gagal dimuat. Periksa koneksi internet lalu coba lagi.'));
+          };
+          document.head.appendChild(s);
+        });
+      }
+      return janjiAdminPrint;
+    }
+
     async function cetakMap(nomorRegisterCetak) {
       if (!nomorRegisterCetak || nomorRegisterCetak.length > 40 || /[\x00-\x1F]/.test(nomorRegisterCetak)) return;
       const jendelaCetak = window.open('about:blank', '_blank');
@@ -1140,13 +1145,16 @@
       try {
         jendelaCetak.document.write('<!doctype html><title>Menyiapkan cetak</title><p style="font:16px Arial;padding:24px">Menyiapkan lembar depan map…</p>');
         jendelaCetak.document.close();
-        const response = await fetch('/api/public/print-map', {
+        const [, response] = await Promise.all([
+          pastikanAdminPrintDimuat(),
+          fetch('/api/public/print-map', {
           method: 'POST',
           credentials: 'same-origin',
           cache: 'no-store',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({ nomorRegister: nomorRegisterCetak })
-        });
+          })
+        ]);
         let result;
         try { result = await response.json(); }
         catch (_) { throw new Error('Respons server tidak dapat dibaca.'); }
@@ -1519,7 +1527,15 @@
         }
 
         dialogStatus.close();
-        await muatDataPeneliti();
+        const tglBaruIso = String(inputTanggalStatus.value || '').trim();
+        const cocokTgl = tglBaruIso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const tglBaruTampil = cocokTgl ? `${cocokTgl[3]}/${cocokTgl[2]}/${cocokTgl[1]}` : tglBaruIso;
+        const targetItem = semuaData.find(it => String(it.nomorRegister || '').trim() === regAktif);
+        if (targetItem) {
+          targetItem.status = info;
+          if (tglBaruTampil) targetItem.tanggalBerkasNaik = tglBaruTampil;
+        }
+        renderDaftar();
 
         const dlgBerhasil = document.getElementById('dialogBerhasilStatus');
         const txtBerhasil = document.getElementById('berhasilStatusText');
