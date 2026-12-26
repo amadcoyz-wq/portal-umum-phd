@@ -59,9 +59,10 @@ function buatHTMLLembarMap(data) {
   const isi = (key) => escapeHtmlCetak(nilai(key) || '—');
   const tanggalMasuk = formatTanggalCetak(nilai('tanggalInput'));
   const jamMasuk = formatJamCetak(nilai('tanggalInput'));
-  const tanggalMasukDenganJam = (tanggalMasuk && jamMasuk)
-    ? `${tanggalMasuk} • Pukul ${jamMasuk}`
-    : tanggalMasuk;
+  const ikonJamHtml = '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin:0 3px 0 6px" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>';
+  const tanggalMasukHtml = (tanggalMasuk && jamMasuk)
+    ? `${escapeHtmlCetak(tanggalMasuk)} ${ikonJamHtml}${escapeHtmlCetak(jamMasuk)}`
+    : escapeHtmlCetak(tanggalMasuk);
   const tanggalSurat = formatTanggalCetak(nilai('tanggalSurat'));
 
   // Data tanda terima mengikuti kolom PEMOHON dan NOMOR HP.
@@ -214,7 +215,7 @@ function buatHTMLLembarMap(data) {
       </div>
       <div class="summary-box date">
         <div class="caption">Tanggal Masuk</div>
-        <strong>${escapeHtmlCetak(tanggalMasukDenganJam)}</strong>
+        <strong>${tanggalMasukHtml}</strong>
       </div>
     </div>
 
