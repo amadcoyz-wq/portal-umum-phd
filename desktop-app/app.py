@@ -48,12 +48,40 @@ INTERCEPT_BLANK_LINKS_JS = r"""
     if (hasApi && window.pywebview.api.open_html && (u === '' || u === 'about:blank')) {
       var buffer = [];
       var opened = false;
+      function _bukaLokasi(targetUrl) {
+        var t = String(targetUrl || '').trim();
+        if (!t) return;
+        try {
+          var abs = new URL(t, window.location.href).href;
+          if (/^https?:\/\//i.test(abs)) {
+            if (window.pywebview && window.pywebview.api && window.pywebview.api.open_url) {
+              var title = /\/admin(\/|$)/i.test(abs)
+                ? 'ADMIN PHD — Bagian Hukum Kab. HST'
+                : (abs.indexOf('public-html-phd.amadcoyz.workers.dev') !== -1
+                    ? 'Nota Dinas PHD — Bagian Hukum Kab. HST'
+                    : 'Portal PHD — Bagian Hukum Kab. HST');
+              window.pywebview.api.open_url(abs, title);
+            } else {
+              window.location.assign(abs);
+            }
+          }
+        } catch (err) {
+          window.location.assign(t);
+        }
+      }
       var proxy = {
         closed: false,
+        opener: null,
         focus: function () {},
         close: function () { proxy.closed = true; },
         print: function () {},
+        location: {
+          replace: _bukaLokasi,
+          assign: _bukaLokasi
+        },
         document: {
+          title: '',
+          body: { innerHTML: '' },
           open: function () {
             buffer = [];
             opened = false;
