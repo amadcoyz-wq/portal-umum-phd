@@ -309,10 +309,21 @@
     font: inherit;
     background: #f8fafc;
   }
-  .register-search input:focus {
+  .register-search input:focus,
+  .register-search select:focus {
     outline: 0;
     border-color: #1d4ed8;
     background: #fff;
+  }
+  .register-search select {
+    flex: 0 0 auto;
+    padding: 7px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font: inherit;
+    background: #f8fafc;
+    color: #0f172a;
+    cursor: pointer;
   }
   #aksiBooking, #aksiSKSelesai {
     display: flex;
@@ -808,6 +819,11 @@
       <div id="searchRegisterHome">
         <div id="searchRegisterWrap" class="register-search">
           <input type="text" id="cariRegister" placeholder="Cari nomor register, nomor SK, dinas, judul, atau tahun...">
+          <select id="filterStatusTTD" aria-label="Filter status tanda tangan SK" hidden>
+            <option value="ALL">Semua Status</option>
+            <option value="UNSIGNED">Belum Ditandatangani</option>
+            <option value="SIGNED">Sudah Ditandatangani</option>
+          </select>
           <button type="button" id="btnResetCari">Reset</button>
         </div>
       </div>
