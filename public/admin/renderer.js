@@ -814,6 +814,7 @@ function renderMonitoringSK(hanyaJenis) {
           : item.kind === 'booking'
             ? 'booked'
             : 'empty';
+        tr.dataset.statusSk = statusClass;
 
         const labels = [
           'NOMOR SK', 'TANGGAL PENETAPAN', 'NOMOR REGISTER',
@@ -1007,8 +1008,8 @@ let batasBarisPermohonan = 50;
 let tampilSemuaPermohonan = false;
 const statePerTab = {
   permohonan: { query: '', scrollTop: 0, scrollLeft: 0 },
-  skSelesai: { query: '', scrollTop: 0, scrollLeft: 0 },
-  skSekda: { query: '', scrollTop: 0, scrollLeft: 0 },
+  skSelesai: { query: '', filterTTD: 'ALL', scrollTop: 0, scrollLeft: 0 },
+  skSekda: { query: '', filterTTD: 'ALL', scrollTop: 0, scrollLeft: 0 },
   booking: { query: '', scrollTop: 0, scrollLeft: 0 }
 };
 const statusDefaultPerTab = {
@@ -1028,6 +1029,10 @@ function simpanStateTabAktif() {
   if (!tabMenuAktif || !statePerTab[tabMenuAktif]) return;
   const inputCari = document.getElementById('cariRegister');
   if (inputCari) statePerTab[tabMenuAktif].query = inputCari.value;
+  const selectTTD = document.getElementById('filterStatusTTD');
+  if (selectTTD && (tabMenuAktif === 'skSelesai' || tabMenuAktif === 'skSekda')) {
+    statePerTab[tabMenuAktif].filterTTD = selectTTD.value;
+  }
   const scroller = getScrollContainerTab(tabMenuAktif);
   if (scroller && !scroller.hidden) {
     statePerTab[tabMenuAktif].scrollTop = scroller.scrollTop;
@@ -1092,6 +1097,13 @@ async function tampilkanRegister(jenis) {
     searchRegisterHome.appendChild(searchRegisterWrap);
   }
 
+  const filterStatusTTD = document.getElementById('filterStatusTTD');
+  if (filterStatusTTD) {
+    filterStatusTTD.hidden = !isModeSK;
+    if (isModeSK) {
+      filterStatusTTD.value = (statePerTab[jenis] && statePerTab[jenis].filterTTD) || 'ALL';
+    }
+  }
   aksiBooking.hidden = jenis !== 'booking';
   aksiSKSelesai.hidden = !isModeSK;
   monitorSK.hidden = !isModeSK;
@@ -2298,10 +2310,12 @@ formEditJudulSK.addEventListener('submit', async event => {
 function cariDataRegister() {
   const input = document.getElementById('cariRegister');
   const kataKunci = input.value.toLowerCase().trim();
+  const selectTTD = document.getElementById('filterStatusTTD');
+  const filterTTD = selectTTD ? selectTTD.value : 'ALL';
   const status = document.getElementById('statusRegister');
   const monitorSK = document.getElementById('monitorSKSelesai');
 
-  // Pada menu SK SELESAI, pencarian hanya diterapkan pada tab yang sedang aktif.
+  // Pada menu SK SELESAI, pencarian dan filter TTD hanya diterapkan pada tab yang sedang aktif.
   if (monitorSK && !monitorSK.hidden) {
     if (!tabSKAktif) return;
 
@@ -2316,7 +2330,12 @@ function cariDataRegister() {
       let cocokDalamBlok = 0;
 
       baris.forEach(tr => {
-        const cocok = !kataKunci || tr.textContent.toLowerCase().includes(kataKunci);
+        const statusBaris = tr.dataset.statusSk || '';
+        const cocokTeks = !kataKunci || tr.textContent.toLowerCase().includes(kataKunci);
+        const cocokStatus = filterTTD === 'ALL'
+          || (filterTTD === 'UNSIGNED' && statusBaris === 'unsigned')
+          || (filterTTD === 'SIGNED' && statusBaris === 'done');
+        const cocok = cocokTeks && cocokStatus;
         tr.style.display = cocok ? '' : 'none';
         jumlahBaris++;
         if (cocok) {
@@ -2328,8 +2347,13 @@ function cariDataRegister() {
       blok.hidden = cocokDalamBlok === 0;
     });
 
-    if (kataKunci) {
-      status.textContent = 'Hasil pencarian: ' + jumlahCocok + ' dari ' + jumlahBaris +
+    if (kataKunci || filterTTD !== 'ALL') {
+      const labelFilter = filterTTD === 'UNSIGNED'
+        ? ' • Belum Ditandatangani'
+        : filterTTD === 'SIGNED'
+          ? ' • Sudah Ditandatangani'
+          : '';
+      status.textContent = 'Hasil filter' + labelFilter + ': ' + jumlahCocok + ' dari ' + jumlahBaris +
         ' nomor pada tab ' + (tabSKAktif === 'BUPATI' ? 'SK BUPATI' : 'SK SEKRETARIS DAERAH') + '.';
     } else {
       status.textContent = status.dataset.defaultText ||
@@ -2390,11 +2414,25 @@ document.getElementById('cariRegister')
     cariDataRegister();
   });
 
+const elFilterStatusTTD = document.getElementById('filterStatusTTD');
+if (elFilterStatusTTD) {
+  elFilterStatusTTD.addEventListener('change', () => {
+    if (tabMenuAktif && statePerTab[tabMenuAktif]) {
+      statePerTab[tabMenuAktif].filterTTD = elFilterStatusTTD.value;
+    }
+    cariDataRegister();
+  });
+}
+
 document.getElementById('btnResetCari')
   .addEventListener('click', () => {
     document.getElementById('cariRegister').value = '';
+    if (elFilterStatusTTD) elFilterStatusTTD.value = 'ALL';
     if (tabMenuAktif && statePerTab[tabMenuAktif]) {
       statePerTab[tabMenuAktif].query = '';
+      if ('filterTTD' in statePerTab[tabMenuAktif]) {
+        statePerTab[tabMenuAktif].filterTTD = 'ALL';
+      }
     }
     cariDataRegister();
   });
