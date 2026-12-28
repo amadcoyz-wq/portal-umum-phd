@@ -1,3 +1,4 @@
+import os
 import sys
 import webview
 
@@ -130,8 +131,20 @@ def _inject_handler(win):
         pass
 
 
+def _aktifkan_silent_print():
+    # Aktifkan cetak langsung ke printer default Windows tanpa dialog pilihan printer/kopi.
+    # Untuk menonaktifkan sementara, jalankan EXE dengan argumen: --with-print-dialog
+    if "--with-print-dialog" in sys.argv:
+        return
+    existing = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "").strip()
+    if "--kiosk-printing" not in existing:
+        os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = f"{existing} --kiosk-printing".strip()
+
+
 def main():
-    url = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].startswith("http") else PORTAL_URL
+    _aktifkan_silent_print()
+    args = [a for a in sys.argv[1:] if a != "--with-print-dialog"]
+    url = args[0] if args and args[0].startswith("http") else PORTAL_URL
 
     webview.settings["ALLOW_DOWNLOADS"] = True
     webview.settings["OPEN_DEVTOOLS_IN_DEBUG"] = False
