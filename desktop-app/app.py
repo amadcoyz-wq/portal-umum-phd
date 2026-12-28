@@ -1,4 +1,3 @@
-import os
 import sys
 import webview
 
@@ -6,7 +5,8 @@ PORTAL_URL = "https://portal-umum-phd.amadcoyz.workers.dev/"
 APP_TITLE = "Portal Pelayanan PHD — Bagian Hukum Setda Kab. HST"
 
 # Intersep tautan target="_blank" (mis. Cetak Nota Dinas & Pengaturan ke public-html-phd)
-# agar terbuka di jendela aplikasi baru, bukan diblokir atau hilang di WebView2.
+# dan window.open('', '_blank') / 'about:blank' (mis. Cetak Lembar Depan Map & Rekap SK)
+# agar terbuka di jendela aplikasi baru, bukan diblokir oleh WebView2.
 INTERCEPT_BLANK_LINKS_JS = r"""
 (function () {
   if (window.__phdBlankInterceptorInstalled) return;
@@ -28,6 +28,63 @@ INTERCEPT_BLANK_LINKS_JS = r"""
       }
     }
   }, true);
+
+  var origOpen = window.open ? window.open.bind(window) : null;
+  window.open = function (url, name, specs) {
+    var u = String(url || '').trim();
+    var hasApi = window.pywebview && window.pywebview.api;
+
+    // Jika URL adalah tautan http(s) ke luar / Nota Dinas, buka di jendela aplikasi baru
+    if (hasApi && window.pywebview.api.open_url && /^https?:\/\//i.test(u)) {
+      var isExternalPhd = u.indexOf('public-html-phd.amadcoyz.workers.dev') !== -1;
+      var title = isExternalPhd ? 'Nota Dinas PHD — Bagian Hukum Kab. HST' : 'Dokumen PHD';
+      window.pywebview.api.open_url(u, title);
+      return { closed: false, focus: function () {}, close: function () {} };
+    }
+
+    // Jika popup cetak kosong ('' atau 'about:blank'), tangkap isi HTML-nya
+    // dan buka di jendela pratinjau cetak native pywebview.
+    if (hasApi && window.pywebview.api.open_html && (u === '' || u === 'about:blank')) {
+      var buffer = [];
+      var opened = false;
+      var proxy = {
+        closed: false,
+        focus: function () {},
+        close: function () { proxy.closed = true; },
+        print: function () {},
+        document: {
+          open: function () {
+            buffer = [];
+            opened = false;
+          },
+          write: function () {
+            for (var i = 0; i < arguments.length; i++) {
+              buffer.push(String(arguments[i]));
+            }
+          },
+          writeln: function () {
+            for (var i = 0; i < arguments.length; i++) {
+              buffer.push(String(arguments[i]));
+            }
+            buffer.push('\n');
+          },
+          close: function () {
+            if (opened) return;
+            var html = buffer.join('');
+            // Abaikan layar sementara "Menyiapkan cetak" agar jendela hanya terbuka sekali saat HTML final siap
+            if (!html.trim() || /Menyiapkan lembar depan map/i.test(html)) {
+              return;
+            }
+            opened = true;
+            window.pywebview.api.open_html(html, 'Pratinjau Cetak — Bagian Hukum Kab. HST');
+          }
+        }
+      };
+      return proxy;
+    }
+
+    return origOpen ? origOpen(url, name, specs) : null;
+  };
 })();
 """
 
@@ -49,6 +106,22 @@ class DesktopAPI:
         win.events.loaded += lambda: _inject_handler(win)
         return True
 
+    def open_html(self, html, title="Pratinjau Cetak — Bagian Hukum Kab. HST"):
+        if not html:
+            return False
+        win = webview.create_window(
+            title=title,
+            html=str(html),
+            width=980,
+            height=820,
+            min_size=(720, 520),
+            resizable=True,
+            text_select=True,
+            js_api=self,
+        )
+        win.events.loaded += lambda: _inject_handler(win)
+        return True
+
 
 def _inject_handler(win):
     try:
@@ -57,20 +130,8 @@ def _inject_handler(win):
         pass
 
 
-def _aktifkan_silent_print():
-    # Aktifkan cetak langsung ke printer default Windows tanpa dialog pilihan printer/kopi.
-    # Untuk menonaktifkan sementara, jalankan EXE dengan argumen: --with-print-dialog
-    if "--with-print-dialog" in sys.argv:
-        return
-    existing = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "").strip()
-    if "--kiosk-printing" not in existing:
-        os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = f"{existing} --kiosk-printing".strip()
-
-
 def main():
-    _aktifkan_silent_print()
-    args = [a for a in sys.argv[1:] if a != "--with-print-dialog"]
-    url = args[0] if args and args[0].startswith("http") else PORTAL_URL
+    url = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].startswith("http") else PORTAL_URL
 
     webview.settings["ALLOW_DOWNLOADS"] = True
     webview.settings["OPEN_DEVTOOLS_IN_DEBUG"] = False
