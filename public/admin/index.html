@@ -301,7 +301,8 @@
     width: 100%;
   }
   .register-search input {
-    flex: 1 1 auto;
+    flex: 1 1 220px;
+    width: auto;
     min-width: 0;
     padding: 7px 10px;
     border: 1px solid #cbd5e1;
@@ -317,6 +318,9 @@
   }
   .register-search select {
     flex: 0 0 auto;
+    width: auto;
+    min-width: 175px;
+    max-width: 220px;
     padding: 7px 10px;
     border: 1px solid #cbd5e1;
     border-radius: 6px;
@@ -324,6 +328,11 @@
     background: #f8fafc;
     color: #0f172a;
     cursor: pointer;
+  }
+  .register-search button {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
   }
   #aksiBooking, #aksiSKSelesai {
     display: flex;
@@ -752,6 +761,9 @@
     #wrapTabelRegister, #wrapTabelRegister.permohonan-scroll-wrap, .monitor-table-wrap { max-height: 62vh; }
     .unassigned-researcher-controls { width: 100%; }
     .unassigned-researcher-select { flex: 1 1 auto; min-width: 0; max-width: none; }
+    .register-search { flex-wrap: wrap; }
+    .register-search input { flex: 1 1 100%; }
+    .register-search select { flex: 1 1 auto; min-width: 0; max-width: none; }
   }
 
   /* Cetak Rekap SK Selesai (A4 landscape) */
