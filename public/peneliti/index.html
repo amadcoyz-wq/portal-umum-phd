@@ -891,7 +891,14 @@
       const m = String(reg || '').match(/^\d+/);
       return m ? Number(m[0]) : -1;
     }
-
+    function tahunRegister(item) {
+     const mReg = String(item?.nomorRegister || '').trim().match(/\/(\d{4})$/);
+     if (mReg) return Number(mReg[1]);
+     const kunciBulan = kunciBulanDariTanggal(item?.tanggalRegistrasi);
+     if (kunciBulan) return Number(kunciBulan.slice(0, 4));
+     return 0;
+    }
+    
     function getNotaDinasUrl(item) {
       const register = String(item?.nomorRegister ?? '').trim();
       const jenis = String(item?.jenisPHD ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -1100,8 +1107,12 @@
 
         semuaData = (Array.isArray(result.data) ? result.data : [])
           .filter(item => normalisasiNama(item.peneliti).includes(targetNorm))
-          .sort((a, b) => angkaRegister(b.nomorRegister) - angkaRegister(a.nomorRegister));
-
+          .sort((a, b) => {
+            const selisihTahun = tahunRegister(b) - tahunRegister(a);
+            if (selisihTahun !== 0) return selisihTahun;
+            return angkaRegister(b.nomorRegister) - angkaRegister(a.nomorRegister);
+            });
+        
         perbaruiOpsiBulan(semuaData);
         ringkasanArea.hidden = false;
         renderDaftar();
